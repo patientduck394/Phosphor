@@ -1,0 +1,32 @@
+name = "phosphor"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# phosphor.radii-office.com (the radii-office.com site must be in the same Cloudflare account)
+routes = [
+  { pattern = "phosphor.radii-office.com", custom_domain = true },
+]
+
+# People who can open /admin (usernames, separated by commas)
+[vars]
+ADMINS = "patientduck394"
+MODS = "sunnysunshine"
+
+[assets]
+directory = "./public"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/ws"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "phosphor-db"
+database_id = "83fac7a1-4ba1-4b7c-9f5b-0f8f1c588bda"
+
+# The live connection hub: one Durable Object that every open browser tab talks to
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]

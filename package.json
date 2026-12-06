@@ -1,0 +1,11 @@
+{
+  "name": "phosphor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Phosphor: team chat with servers, channels, roles, custom emojis and direct messages. A Cloudflare Worker + D1 + Durable Object.",
+  "license": "Unlicense",
+  "scripts": {
+    "dev": "../beta/node_modules/.bin/wrangler dev",
+    "deploy": "../beta/node_modules/.bin/wrangler deploy"
+  }
+}

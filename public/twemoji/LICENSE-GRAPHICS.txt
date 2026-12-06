@@ -1,0 +1,5 @@
+Twemoji graphics
+Copyright 2019 Twitter, Inc and other contributors
+Graphics licensed under CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Source (maintained fork): https://github.com/jdecked/twemoji (SVG files from the @twemoji/svg package, version 15.0.0)
+Changes: none, the files are used as they are.

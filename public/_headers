@@ -1,0 +1,4 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://radii-office.com; style-src 'self' 'unsafe-inline' https://radii-office.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' wss://phosphor.radii-office.com ws://localhost:* ws://127.0.0.1:*; base-uri 'none'; form-action 'self'; frame-ancestors https://onehub.radii-office.com https://radii-office.com
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

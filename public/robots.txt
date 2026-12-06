@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /ws
+Disallow: /invite/
+
+Sitemap: https://phosphor.radii-office.com/sitemap.xml

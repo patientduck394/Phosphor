@@ -1,0 +1,88 @@
+/* Phosphor tabs and the movable layout (Unlicense / CC0) */
+#app.tabbed { display: flex; flex-direction: column; }
+#app.tabbed > .shell { flex: 1; min-height: 0; height: auto; }
+/* ---------- the tab bar ---------- */
+.tabbar { flex: none; position: relative; z-index: 6; display: flex; align-items: center; gap: 6px; box-sizing: border-box; height: 46px; padding: 7px 10px; background: var(--bar, var(--bg2)); border-bottom: 1px solid var(--line); }
+.tabbar[data-pos="bottom"] { border-bottom: 0; border-top: 1px solid var(--line); }
+.tb-strip { display: flex; gap: 6px; min-width: 0; flex: 0 1 auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 2px 2px 3px; }
+.tb-strip::-webkit-scrollbar { display: none; }
+.ptab { position: relative; display: flex; align-items: center; gap: 7px; flex: 0 1 190px; min-width: 64px; max-width: 220px; height: 30px; padding: 0 6px 0 10px; box-sizing: border-box; border-radius: 11px; border: 1px solid var(--line); background: rgba(var(--cy-rgb), .06); color: var(--dim); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: pan-x; transition: background .2s, color .2s, border-color .2s, box-shadow .25s; }
+.ptab:hover { background: var(--hover); color: var(--text); }
+.ptab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ptab.on { color: var(--text); border-color: rgba(var(--accent-rgb), .65); background: linear-gradient(180deg, rgba(var(--accent-rgb), .30), rgba(var(--accent-rgb), .11)); box-shadow: inset 0 -2px 0 var(--accent), 0 8px 18px -12px rgba(var(--accent-rgb), .95); }
+.pt-ic { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.pt-ic svg { width: 16px; height: 16px; } .pt-ic .chemoji { font-size: 14px; line-height: 1; }
+.pt-tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 13px; }
+.pt-tt small { margin-left: 7px; font-weight: 600; font-size: 11px; opacity: .6; }
+.pt-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(var(--accent-rgb), .9); animation: pt-pulse 1.6s ease-in-out infinite; }
+.pt-x { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 0; padding: 0; border-radius: 7px; background: transparent; color: inherit; opacity: .55; transition: opacity .15s, background .15s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+.pt-x svg { width: 12px; height: 12px; }
+.ptab:hover .pt-x, .ptab.on .pt-x { opacity: .9; } .pt-x:hover { background: rgba(255, 90, 90, .28); opacity: 1; transform: rotate(90deg) scale(1.12); }
+.tb-add { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--dim); transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), background .2s, color .2s, border-color .2s; }
+.tb-add svg { width: 16px; height: 16px; } .tb-add:hover { color: var(--text); background: var(--hover); border-color: rgba(var(--accent-rgb), .7); transform: rotate(90deg) scale(1.08); }
+.tb-sp { flex: 1; }
+.tb-hint { display: none; font-size: 12px; font-weight: 700; color: var(--accent2); }
+.tb-btn { position: relative; z-index: 45; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(var(--cy-rgb), .07); color: var(--text); font-weight: 700; font-size: 13px; transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), background .2s; }
+.tb-btn svg { width: 15px; height: 15px; } .tb-btn:hover { background: var(--hover); transform: translateY(-1px); } .tb-btn:active { transform: scale(.96); }
+.tb-done, .tb-reset { display: none; } .tb-done { background: var(--accent); border-color: var(--accent); color: var(--accent-t, #1a0d00); }
+@keyframes pt-in { from { opacity: 0; transform: translateY(-14px) scale(.6); } }
+@keyframes pt-pop { 0% { transform: scale(1); } 35% { transform: scale(1.09) translateY(-2px); } 100% { transform: scale(1); } }
+@keyframes pt-pulse { 50% { transform: scale(1.35); opacity: .7; } }
+@keyframes pt-out { to { opacity: 0; transform: translateY(-12px) scale(.55) rotate(-6deg); } }
+.ptab.enter { animation: pt-in .5s cubic-bezier(.2, 1.4, .35, 1) both; } .ptab.pop { animation: pt-pop .5s cubic-bezier(.2, 1.4, .35, 1); } .ptab.leaving { animation: pt-out .4s ease both; }
+.ptab.lift { z-index: 20; cursor: grabbing; box-shadow: 0 16px 28px -8px rgba(0, 0, 0, .55), 0 0 0 2px rgba(var(--accent-rgb), .8); transition: box-shadow .2s; }
+.tb-strip.sorting .ptab:not(.lift) { opacity: .85; }
+@media (max-width: 860px) { .tabbar { display: none; } #app.tabbed { display: block; } #app.tabbed > .shell { height: 100%; } }
+
+/* a part that moved to the other side of the chat keeps its outline on the side that faces the chat */
+.shell > .blk.after-main { border-right: 0 !important; border-left: 1px solid var(--line) !important; }
+.shell > .blk.before-main { border-left: 0 !important; border-right: 1px solid var(--line) !important; }
+.shell > .main.blk { border: 0 !important; }
+
+/* ---------- arranging: every main part wobbles like a home screen, wears a dashed label and can be picked up ---------- */
+@keyframes blk-jig { from { transform: rotate(-.32deg) scale(.985); } to { transform: rotate(.32deg) scale(.985); } }
+@keyframes ov-in { from { opacity: 0; transform: scale(1.08); } }
+@keyframes ov-glow { 50% { border-color: rgba(var(--accent-rgb), .95); box-shadow: inset 0 0 40px rgba(var(--accent-rgb), .25); } }
+@keyframes arr-pop { 0% { transform: scale(1); } 40% { transform: scale(.955); } 100% { transform: scale(1); } }
+@keyframes arr-ring { from { transform: translate(-50%, -50%) scale(.2); opacity: .9; } to { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
+#app.arranging .shell > .blk { cursor: grab; transform-origin: 50% 50%; animation: blk-jig .46s ease-in-out infinite alternate; user-select: none; }
+#app.arranging .shell > .blk:nth-child(even) { animation-direction: alternate-reverse; animation-duration: .52s; }
+#app.arranging .shell > .blk > * { pointer-events: none !important; }
+#app.arranging .shell > .blk::before { display: none !important; }
+#app.arranging .shell > .blk::after { content: attr(data-label) !important; display: grid !important; place-items: center; position: absolute !important; inset: 6px !important; z-index: 40 !important; box-sizing: border-box; padding: 12px; text-align: center; color: var(--text); font: 800 16px/1.2 var(--font, inherit); letter-spacing: .02em; text-shadow: 0 2px 14px rgba(0, 0, 0, .5);
+  background: repeating-linear-gradient(135deg, rgba(var(--cy-rgb), .14) 0 12px, rgba(var(--cy-rgb), .05) 12px 24px), rgba(var(--accent-rgb), .06); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  border: 2px dashed rgba(var(--cy-rgb), .85); border-radius: 16px; pointer-events: auto; animation: ov-in .45s cubic-bezier(.2, 1.4, .35, 1) both, ov-glow 2.2s ease-in-out .5s infinite; opacity: 1; background-color: transparent; }
+#app.arranging .shell > .blk.lift { animation: none; z-index: 60; cursor: grabbing; border-radius: 18px; box-shadow: 0 44px 100px rgba(0, 0, 0, .65), 0 0 0 2px rgba(var(--accent-rgb), .95), 0 0 70px rgba(var(--accent-rgb), .5) !important; transition: box-shadow .25s; }
+#app.arranging .shell > .blk.lift::after { border-style: solid; background-color: rgba(var(--accent-rgb), .12); animation: none; }
+#app.arranging .shell.dragging > .blk:not(.lift) { filter: saturate(.65) brightness(.92); transition: filter .25s; }
+#app.arranging .shell { background: radial-gradient(circle, rgba(var(--cy-rgb), .35) 1.4px, transparent 2px) 0 0 / 22px 22px, var(--bg); }
+/* the tab bar wears the same dashed overlay and can be dragged to the top or the bottom */
+#app.arranging .tabbar { cursor: grab; animation: blk-jig .5s ease-in-out infinite alternate; }
+#app.arranging .tabbar > :not(.tb-btn) { pointer-events: none; }
+#app.arranging .tabbar::after { content: attr(data-label); position: absolute; inset: 3px 6px; z-index: 30; display: grid; place-items: center; font: 800 14px/1 var(--font, inherit); color: var(--text); background: repeating-linear-gradient(135deg, rgba(var(--cy-rgb), .16) 0 10px, rgba(var(--cy-rgb), .05) 10px 20px); border: 2px dashed rgba(var(--cy-rgb), .85); border-radius: 13px; animation: ov-in .45s cubic-bezier(.2, 1.4, .35, 1) both, ov-glow 2.2s ease-in-out .5s infinite; pointer-events: none; }
+#app.arranging .tabbar.lift { animation: none; z-index: 70; cursor: grabbing; box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 0 2px rgba(var(--accent-rgb), .95), 0 0 50px rgba(var(--accent-rgb), .45); }
+#app.arranging .tb-arr { display: none; } #app.arranging .tb-done, #app.arranging .tb-reset { display: inline-flex; animation: ov-in .4s cubic-bezier(.2, 1.4, .35, 1) both; } #app.arranging .tb-hint { display: none; }
+#app.arr-in .shell > .blk { animation: blk-jig .46s ease-in-out infinite alternate, arr-pop .6s cubic-bezier(.2, 1.4, .35, 1) backwards; }
+#app.arranging .tabbar.lift::after { background-color: rgba(var(--accent-rgb), .15); animation: none; }
+.arr-ripple { position: fixed; z-index: 999; pointer-events: none; width: var(--s, 200px); height: var(--s, 200px); border-radius: 50%; border: 3px solid rgba(var(--accent-rgb), .9); box-shadow: 0 0 30px rgba(var(--accent-rgb), .6), inset 0 0 30px rgba(var(--accent-rgb), .4); animation: arr-ring .8s cubic-bezier(.2, .8, .3, 1) both; }
+/* see-through and frosted themes */
+html[data-tr] .tabbar { background: color-mix(in srgb, var(--bg2) var(--tr-side, 100%), transparent) !important; }
+html[data-glass] .tabbar { box-shadow: inset 0 0 18px 0 var(--glass-edge) !important; }
+html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-motion="none"] .blk { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #app.arranging .shell > .blk, #app.arranging .tabbar { animation: none; } }
+
+/* ---------- live rearranging: no mode needed, drag the little grip on a panel's edge (or the empty tab bar) ---------- */
+#app.tabbed { position: relative; }
+.pgrip { position: absolute; z-index: 55; height: 14px; display: grid; place-items: center; cursor: grab; opacity: .32; transition: opacity .2s; touch-action: none; }
+.pgrip::before { content: ""; width: 100%; max-width: 40px; height: 5px; border-radius: 5px; background: rgba(var(--cy-rgb), .6); box-shadow: 0 0 10px rgba(var(--cy-rgb), .45); transition: max-width .25s cubic-bezier(.34, 1.56, .64, 1), background .2s, height .2s; }
+.pgrip:hover { opacity: 1; } .pgrip:hover::before { max-width: 56px; height: 6px; background: var(--accent); box-shadow: 0 0 14px rgba(var(--accent-rgb), .8); }
+.pgrip:active { cursor: grabbing; }
+#app.dragging .pgrip, #app.arranging .pgrip { display: none !important; }
+.tb-sp { cursor: grab; align-self: stretch; }
+.tb-sp:hover { background: repeating-linear-gradient(135deg, rgba(var(--cy-rgb), .10) 0 8px, transparent 8px 16px); border-radius: 8px; }
+/* the lifted part while you move it for real (the same look as in wobble mode, without the dashed overlays) */
+.shell > .blk.lift { animation: none; z-index: 60; border-radius: 18px; box-shadow: 0 44px 100px rgba(0, 0, 0, .65), 0 0 0 2px rgba(var(--accent-rgb), .95), 0 0 70px rgba(var(--accent-rgb), .5) !important; transition: box-shadow .25s; cursor: grabbing; }
+.shell.dragging > .blk:not(.lift) { filter: saturate(.7) brightness(.94); transition: filter .25s; }
+.shell.dragging > .blk > * { user-select: none; }
+.tabbar.lift { z-index: 70; cursor: grabbing; box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 0 2px rgba(var(--accent-rgb), .95), 0 0 50px rgba(var(--accent-rgb), .45); }
+#app.dragging, #app.dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
