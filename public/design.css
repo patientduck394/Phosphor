@@ -428,3 +428,10 @@ input:focus::placeholder, textarea:focus::placeholder { color: color-mix(in srgb
 .menu button svg, .menu button i, .menu .men svg { color: color-mix(in srgb, var(--text) 74%, #ffffff) !important; opacity: .92; }
 .menu button:hover svg, .menu button:hover i { color: #ffffff !important; opacity: 1; }
 .menu button.red svg, .menu .red svg { color: #ff8a82 !important; }
+
+/* menus and lists of choices never use the orange/highlight color for their text or icons: the theme's own text color, a little lighter, and the full text color when pointed at */
+.menu button:not(.red), .menu .men, .ac button, .sgrid nav button:not([style*="danger"]) { color: color-mix(in srgb, var(--text) 74%, #ffffff) !important; }
+.menu button:not(.red):hover, .menu button:not(.red):focus-visible, .menu .men:hover, .ac button:hover, .sgrid nav button:hover { color: var(--text) !important; }
+.menu button:not(.red) svg, .menu button:not(.red) i, .ac button svg { color: color-mix(in srgb, var(--text) 74%, #ffffff) !important; }
+.menu button:not(.red):hover svg, .menu button:not(.red):hover i { color: var(--text) !important; }
+:root[data-theme=light] .menu button:hover, :root[data-theme=light] .menu button:focus-visible { color: var(--text) !important; }
