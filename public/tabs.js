@@ -304,7 +304,8 @@
     for (const k of ORDER0) { const e = part(sh, k); if (e) { e.classList.add('blk'); e.dataset.b = k; e.dataset.label = LABELS[k]; } }
     // the server bar lays its icons out in a ROW as soon as it shares a column with another panel or sits across the top or bottom
     const rail = part(sh, 'rail'), rc = layout.cols.find((c) => c.includes('rail'));
-    if (rail) { rail.dataset.h = wide() && (rr || (rc && rc.length > 1)) ? '1' : ''; rail.dataset.bar = rr || ''; }
+    if (app) app.classList.toggle('moved', JSON.stringify(layout.cols) !== JSON.stringify(COLS0()) || !!layout.railRow || layout.tabs !== 'top' || Object.keys(layout.w).length > 0 || layout.split !== 0.5);
+    if (rail) { rail.dataset.h = wide() && rr ? '1' : ''; rail.dataset.bar = rr || ''; }
   }
   function placeBar() {
     if (!app || !bar) return;
@@ -409,7 +410,7 @@
   }
   function resetLayout() {
     const parts = ORDER0.map((k) => part(shell, k)).filter(Boolean).concat([bar, shell]);
-    flip(parts, () => { layout = { cols: COLS0(), tabs: 'top', railRow: '', w: {}, split: 0.5 }; placeParts(shell); placeBar(); placeGrips(); }, 640);
+    flip(parts, () => { layout = { cols: COLS0(), tabs: 'top', railRow: '', w: {}, split: 0.5 }; placeParts(shell); placeBar(); placeGrips(); buildResizers(); }, 640);
     saveLayout();
   }
 

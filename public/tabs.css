@@ -124,3 +124,6 @@ html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-moti
 .rail[data-bar] .fl, .rail[data-bar] .fl-kids { flex-direction: row; flex-wrap: nowrap; width: auto; }
 .rail[data-bar] .sep { width: 2px !important; height: 30px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .prz::after { transition: none; } }
+
+/* the Reset button shows whenever the layout is not the starting one */
+#app.moved .tb-reset { display: inline-flex; }
