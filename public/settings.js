@@ -1289,7 +1289,7 @@
     const draw = () => {
       nav.textContent = '';
       for (const [k, l] of tabs) nav.append(h('button', { class: cur === k ? 'on' : '', text: l, onclick: () => { cur = k; draw(); } }));
-      nav.append(h('button', { style: 'margin-top:12px', text: 'Switch account', onclick: () => { m.close(); switchAccounts(); } }));
+      nav.append(h('button', { text: 'Switch account', onclick: () => { m.close(); switchAccounts(); } }));
       nav.append(h('button', { style: 'color:var(--danger)', text: 'Sign out', onclick: guard(async () => { await api('POST', '/api/logout'); m.close(); S.me = null; A.closeSocket(); location.href = '/'; }) }));
       pane.textContent = '';
       ({ profile: pProfile, look: pLook, notify: pNotify, security: pSecurity, about: pAbout, admin: pAdmin })[cur](pane);
