@@ -411,3 +411,7 @@ input:focus, textarea:not(#cin):focus { background: color-mix(in srgb, var(--pan
 .src-btn { border-radius: 10px; padding: 7px 18px; font-weight: 700; letter-spacing: .01em; }
 .src-btn svg { width: 17px; height: 17px; }
 a.btn.src-btn, a.btn.src-btn:hover { color: color-mix(in srgb, var(--cy) 62%, var(--text)) !important; text-decoration: none; }
+
+/* every text box: the placeholder takes the theme's colors (accent mixed into the text color) instead of a flat grey */
+input::placeholder, textarea::placeholder, [contenteditable][data-placeholder]:empty::before { color: color-mix(in srgb, var(--accent) 42%, color-mix(in srgb, var(--text) 60%, transparent)) !important; opacity: 1 !important; }
+input:focus::placeholder, textarea:focus::placeholder { color: color-mix(in srgb, var(--accent) 30%, color-mix(in srgb, var(--text) 45%, transparent)) !important; }
