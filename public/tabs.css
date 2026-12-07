@@ -29,7 +29,7 @@
 @keyframes pt-pop { 0% { transform: scale(1); } 35% { transform: scale(1.09) translateY(-2px); } 100% { transform: scale(1); } }
 @keyframes pt-pulse { 50% { transform: scale(1.35); opacity: .7; } }
 @keyframes pt-out { to { opacity: 0; transform: translateY(-12px) scale(.55) rotate(-6deg); } }
-.ptab.enter { animation: pt-in .5s cubic-bezier(.2, 1.4, .35, 1) both; } .ptab.pop { animation: pt-pop .5s cubic-bezier(.2, 1.4, .35, 1); } .ptab.leaving { animation: pt-out .4s ease both; }
+.ptab.enter { animation: pt-in .5s cubic-bezier(.2, 1.4, .35, 1) both; } .ptab.tpop { animation: pt-pop .5s cubic-bezier(.2, 1.4, .35, 1); } .ptab.leaving { animation: pt-out .4s ease both; }
 .ptab.lift { z-index: 20; cursor: grabbing; box-shadow: 0 16px 28px -8px rgba(0, 0, 0, .55), 0 0 0 2px rgba(var(--accent-rgb), .8); transition: box-shadow .2s; }
 .tb-strip.sorting .ptab:not(.lift) { opacity: .85; }
 @media (max-width: 860px) { .tabbar { display: none; } #app.tabbed { display: block; } #app.tabbed > .shell { height: 100%; } }

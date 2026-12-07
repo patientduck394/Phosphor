@@ -1137,6 +1137,7 @@
   async function openChannel(id, opts) {
     const found = chanById(id);
     if (!found) return;
+    const wasServer = S.cur.kind === 'server' ? S.cur.server : null, cached = !!S.msgs[id];
     S.cur.channel = id;
     if (opts && opts.fav && S.cur.kind === 'favs') {   // opened from the Favorites page: the Favorites list stays on the left and the chat opens beside it
       S.cur.server = found.server ? found.server.id : null;
@@ -1156,7 +1157,11 @@
     S.newFrom = (S.reads[id] || { last_id: 0 }).last_id;   // where the "new messages" line goes, taken before the channel counts as read
     if (found.ch.type !== 'voice') ackChannel(id);          // the badges and pings go away right now, not after the messages have loaded
     document.querySelector('.shell') && document.querySelector('.shell').classList.add('chat');
-    render();
+    if (wasServer && found.server && wasServer === found.server.id && $('#side') && $('#main')) {
+      // switching channels inside the same server: only the side list highlight and the chat change, the whole screen is not rebuilt (that made every click feel slow)
+      rememberWhere(); renderSide(); renderMain(); renderMembers(); renderRail();
+      if (window.PHT) { window.PHT.track(); window.PHT.drawTabs(); }
+    } else render();
     if (found.ch.type === 'voice') return;
     try {
       await loadMessages(id);
@@ -1164,7 +1169,7 @@
       toast(e.message, true);
     }
     if (S.cur.channel === id) {
-      renderMessages(true);
+      if (!cached) renderMessages(true);   // a channel you have already seen was drawn straight away
       ackChannel(id);
       renderSide();
     }
