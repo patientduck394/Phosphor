@@ -86,3 +86,7 @@ html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-moti
 .shell.dragging > .blk > * { user-select: none; }
 .tabbar.lift { z-index: 70; cursor: grabbing; box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 0 2px rgba(var(--accent-rgb), .95), 0 0 50px rgba(var(--accent-rgb), .45); }
 #app.dragging, #app.dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+
+/* parts stacked in a column (the layout builder can now go sideways AND up and down) */
+.shell > .blk.stacked { border-top: 1px solid var(--line) !important; }
+.shell > .blk { min-height: 0; }

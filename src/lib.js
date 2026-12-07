@@ -263,7 +263,7 @@ export function imageFromDataUrl(url, maxBytes) {
 export { IMG_TYPES };
 
 // Splash Effects: a message can carry an effect and a color ("glow:orange"); only these names are accepted
-export const SPLASH_EFFECTS = ['ripple', 'waves', 'bubbles', 'droplets', 'caustics', 'shine', 'tide', 'foam'];
+export const SPLASH_EFFECTS = ['ripple', 'waves', 'bubbles', 'droplets', 'caustics', 'shine', 'tide', 'foam', 'visualizer'];
 export const SPLASH_COLORS = ['cyan', 'sky', 'blue', 'ice', 'deep', 'orange', 'amber', 'sunset'];
 export function cleanSplash(v) {
   const m = /^([a-z]+):([a-z]+|#[0-9a-fA-F]{6})$/.exec(String(v || ''));

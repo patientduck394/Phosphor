@@ -754,7 +754,7 @@
   window.PHV.r_plane = '<path d="M21 3 10.2 13.8"/><path d="M21 3l-6.6 18-4.2-7.2L3 9.6 21 3z"/>';
   window.PHV.r_splash = '<path d="M12 3c3.2 4 5.5 6.7 5.5 10a5.5 5.5 0 0 1-11 0C6.5 9.7 8.8 7 12 3z"/><path d="M9.5 13.5a2.7 2.7 0 0 0 2.5 2.5"/>';
   const SP_EFFECTS = [['ripple', 'Ripple', 'Rings spreading across the water'], ['waves', 'Waves', 'Waves rolling past'], ['bubbles', 'Bubbles', 'Bubbles floating up'], ['droplets', 'Droplets', 'Drops falling into the pool'],
-    ['caustics', 'Caustics', 'Light dancing on the pool floor'], ['shine', 'Reflection Shine', 'A glint sweeping over glass'], ['tide', 'Tide', 'Water rising and falling'], ['foam', 'Foam', 'Sea foam along the top']];
+    ['caustics', 'Caustics', 'Light dancing on the pool floor'], ['shine', 'Reflection Shine', 'A glint sweeping over glass'], ['tide', 'Tide', 'Water rising and falling'], ['foam', 'Foam', 'Sea foam along the top'], ['visualizer', 'Visualizer', 'Bars bouncing to the music']];
   const SP_COLORS = { cyan: '#22d3ee', sky: '#38bdf8', blue: '#3b82f6', ice: '#bff4ff', deep: '#6d8dff', orange: '#ff9b3d', amber: '#ffc266', sunset: '#ff7a1a' };
   const colorOf = (c) => SP_COLORS[c] || (/^#[0-9a-f]{6}$/i.test(String(c)) ? String(c).toLowerCase() : SP_COLORS.cyan);
   const spName = (id) => (SP_EFFECTS.find((x) => x[0] === id) || [id, id])[1];
@@ -771,6 +771,7 @@
     else if (effect === 'shine') { add('s0'); add('s1'); }
     else if (effect === 'tide') { add('t t1'); add('t t2'); }
     else if (effect === 'foam') { add('f f1'); add('f f2'); }
+    else if (effect === 'visualizer') for (let i = 0; i < 44; i++) add('v', 'left:' + (i * 2.3 + 0.6) + '%;--d:' + rnd(0.28, 0.75).toFixed(2) + 's;animation-delay:-' + rnd(0, 1).toFixed(2) + 's;--top:' + rnd(0.45, 1).toFixed(2));
     return fx;
   }
   // a splash of drops (and a ring) bursting out of an element, in a color

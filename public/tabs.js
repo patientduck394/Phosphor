@@ -14,7 +14,8 @@
   const SPRING = 'cubic-bezier(.2, 1.35, .35, 1)', SOFT = 'cubic-bezier(.2, .9, .3, 1)';
   const reduce = () => document.documentElement.dataset.motion === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let uid = 0, loaded = false, layout = { order: ORDER0.slice(), tabs: 'top' }, tabs = { list: [], active: null };
+  const COLS0 = () => ORDER0.map((k) => [k]);
+  let uid = 0, loaded = false, layout = { cols: COLS0(), tabs: 'top' }, tabs = { list: [], active: null };
   let app = null, shell = null, suppress = false, arranging = false, ro = null;
   const rid = () => Math.random().toString(36).slice(2, 9);
   const lk = () => 'ph_layout_' + uid, tk = () => 'ph_tabs_' + uid;
@@ -27,16 +28,20 @@
     uid = S.me.id; loaded = true;
     try {
       const l = JSON.parse(localStorage.getItem(lk()) || 'null');
-      if (l && Array.isArray(l.order) && l.order.length === 4 && ORDER0.every((k) => l.order.includes(k))) layout = { order: l.order.slice(), tabs: l.tabs === 'bottom' ? 'bottom' : 'top' };
-      else layout = { order: ORDER0.slice(), tabs: 'top' };
-    } catch (e) { layout = { order: ORDER0.slice(), tabs: 'top' }; }
+      const okCols = (c) => Array.isArray(c) && c.every((x) => Array.isArray(x) && x.length) && c.flat().length === 4 && ORDER0.every((k) => c.flat().includes(k));
+      const tabsPos = l && l.tabs === 'bottom' ? 'bottom' : 'top';
+      if (l && okCols(l.cols)) layout = { cols: l.cols.map((c) => c.slice()), tabs: tabsPos };
+      else if (l && Array.isArray(l.order) && l.order.length === 4 && ORDER0.every((k) => l.order.includes(k))) layout = { cols: l.order.map((k) => [k]), tabs: tabsPos };
+      else layout = { cols: COLS0(), tabs: 'top' };
+    } catch (e) { layout = { cols: COLS0(), tabs: 'top' }; }
     try {
       const t = JSON.parse(localStorage.getItem(tk()) || 'null');
       if (t && Array.isArray(t.list)) tabs = { list: t.list.filter((x) => x && x.id && x.loc && typeof x.loc.k === 'string').slice(0, MAX_TABS), active: t.active };
       else tabs = { list: [], active: null };
     } catch (e) { tabs = { list: [], active: null }; }
   }
-  const saveLayout = () => { try { localStorage.setItem(lk(), JSON.stringify(layout)); } catch (e) { /* private mode */ } };
+  const flat = () => layout.cols.flat();
+  const saveLayout = () => { try { localStorage.setItem(lk(), JSON.stringify({ cols: layout.cols, order: flat(), tabs: layout.tabs })); } catch (e) { /* private mode */ } };
   const saveTabs = () => { try { localStorage.setItem(tk(), JSON.stringify(tabs)); } catch (e) { /* private mode */ } };
 
   // ---------- tab places ----------
@@ -217,14 +222,22 @@
     }
   }
   let gripT = 0; const gripsLater = () => { clearTimeout(gripT); gripT = setTimeout(placeGrips, 700); };
+  // the parts sit in COLUMNS (left to right), and a column can hold several parts stacked top to bottom: drag a part sideways to reorder the columns, or up and down to stack it
+  const colWidth = (c) => (c.includes('main') ? 'minmax(0, 1fr)' : c.includes('mem') ? 'auto' : Math.max(...c.map((k) => parseInt(WIDTH[k], 10) || 0)) + 'px');
   function placeParts(sh) {
-    const order = layout.order, mi = order.indexOf('main');
+    const cols = layout.cols, mi = cols.findIndex((c) => c.includes('main')), R = Math.max(1, ...cols.map((c) => c.length));
     if (!wide()) {
-      sh.style.gridTemplateColumns = '';
-      for (const k of ORDER0) { const e = part(sh, k); if (e) { e.style.gridColumn = ''; e.style.gridRow = ''; e.classList.remove('after-main', 'before-main'); } }
+      sh.style.gridTemplateColumns = ''; sh.style.gridTemplateRows = '';
+      for (const k of ORDER0) { const e = part(sh, k); if (e) { e.style.gridColumn = ''; e.style.gridRow = ''; e.classList.remove('after-main', 'before-main', 'stacked'); } }
     } else {
-      sh.style.gridTemplateColumns = order.map((k) => WIDTH[k]).join(' ');
-      order.forEach((k, i) => { const e = part(sh, k); if (!e) return; e.style.gridColumn = String(i + 1); e.style.gridRow = '1'; e.classList.toggle('after-main', i > mi); e.classList.toggle('before-main', i < mi); });
+      sh.style.gridTemplateColumns = cols.map(colWidth).join(' ');
+      sh.style.gridTemplateRows = 'repeat(' + R + ', minmax(0, 1fr))';
+      cols.forEach((c, i) => c.forEach((k, j) => {
+        const e = part(sh, k); if (!e) return;
+        e.style.gridColumn = String(i + 1);
+        e.style.gridRow = (j + 1) + (j === c.length - 1 && R - c.length > 0 ? ' / span ' + (R - j) : '');   // the last one of a short column takes the rows that are left
+        e.classList.toggle('after-main', i > mi); e.classList.toggle('before-main', i < mi); e.classList.toggle('stacked', j > 0);
+      }));
     }
     for (const k of ORDER0) { const e = part(sh, k); if (e) { e.classList.add('blk'); e.dataset.b = k; e.dataset.label = LABELS[k]; } }
   }
@@ -240,7 +253,6 @@
     if (reduce()) return;
     for (const e of els) { const a = first.get(e), b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) > .5 || Math.abs(dy) > .5) e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: dur || 560, easing: SPRING }); }
   }
-  const mergeOrder = (want) => { const res = layout.order.map((k) => (want.includes(k) ? null : k)); let j = 0; for (let i = 0; i < res.length; i++) if (res[i] === null) res[i] = want[j++]; return res; };
   function ripple(el) {
     if (reduce()) return;
     const r = el.getBoundingClientRect(), d = document.createElement('div'); d.className = 'arr-ripple';
@@ -251,22 +263,36 @@
   // dragging one of the main parts sideways
   function startBlockDrag(e, sh, el) {
     e.preventDefault();
-    const k = el.dataset.b, d = { sx: e.clientX, sy: e.clientY, left0: el.offsetLeft, w: el.offsetWidth, lastX: e.clientX, rot: 0 };
+    const k = el.dataset.b, d = { sx: e.clientX, sy: e.clientY, left0: el.offsetLeft, top0: el.offsetTop, lastX: e.clientX, rot: 0 };
     try { el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     el.getAnimations().forEach((a) => a.cancel());
     sh.classList.add('dragging'); app.classList.add('dragging'); el.classList.add('lift');
-    const visible = () => layout.order.filter((key) => { const b = part(sh, key); return b && b.offsetWidth > 0; });
+    const shown = (x) => { const b = part(sh, x); return b && b.offsetWidth > 0 && b.offsetHeight > 0 ? b : null; };
+    // where would the part land if you let go here? (judged against the OTHER parts, so it does not jump around while it moves)
+    const target = (px, py) => {
+      const cols = layout.cols.map((c) => c.filter((x) => x !== k)), info = [];
+      cols.forEach((c, ci) => { const els = c.map((x) => ({ x, b: shown(x) })).filter((o) => o.b); if (!els.length) return; const rs = els.map((o) => o.b.getBoundingClientRect()); info.push({ ci, els, rs, left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)) }); });
+      let next = cols.map((c) => c.slice());
+      if (!info.length) return layout.cols;
+      let col = info.find((c) => px >= c.left && px <= c.right);
+      if (!col) col = px < info[0].left ? info[0] : info[info.length - 1];
+      const rel = (px - col.left) / Math.max(1, col.right - col.left);
+      if (px < info[0].left) next.splice(info[0].ci, 0, [k]);
+      else if (px > info[info.length - 1].right) next.splice(info[info.length - 1].ci + 1, 0, [k]);
+      else if (rel < 0.2 && col.els.length >= 1 && info.length < 4) next.splice(col.ci, 0, [k]);
+      else if (rel > 0.8 && info.length < 4) next.splice(col.ci + 1, 0, [k]);
+      else { let idx = 0; col.rs.forEach((r) => { if (r.top + r.height / 2 < py) idx++; }); const inCol = col.els.map((o) => o.x); const at = inCol[idx] ? next[col.ci].indexOf(inCol[idx]) : next[col.ci].length; next[col.ci].splice(at, 0, k); }
+      return next.filter((c) => c.length);
+    };
     const move = (ev) => {
       const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy, vx = ev.clientX - d.lastX; d.lastX = ev.clientX;
       d.rot = d.rot * 0.72 + Math.max(-9, Math.min(9, vx * 0.9)) * 0.28;
-      const center = d.left0 + dx + d.w / 2, others = visible().filter((x) => x !== k);
-      let idx = 0; for (const x of others) { const b = part(sh, x); if (b.offsetLeft + b.offsetWidth / 2 < center) idx++; }
-      const want = others.slice(); want.splice(idx, 0, k);
-      if (want.join() !== visible().join()) {
-        flip(others.map((x) => part(sh, x)), () => { layout.order = mergeOrder(want); placeParts(sh); }, 560);
+      const want = target(ev.clientX, ev.clientY);
+      if (JSON.stringify(want) !== JSON.stringify(layout.cols)) {
+        flip(ORDER0.filter((x) => x !== k).map((x) => part(sh, x)).filter(Boolean), () => { layout.cols = want; placeParts(sh); }, 520);
         navigator.vibrate && navigator.vibrate(8);
       }
-      el.style.transform = 'translate(' + (d.left0 + dx - el.offsetLeft) + 'px, ' + Math.max(-34, Math.min(34, dy * 0.35)) + 'px) rotate(' + d.rot + 'deg) scale(1.035)';
+      el.style.transform = 'translate(' + (d.left0 + dx - el.offsetLeft) + 'px, ' + (d.top0 + dy - el.offsetTop) + 'px) rotate(' + d.rot + 'deg) scale(1.03)';
     };
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
@@ -306,7 +332,7 @@
   }
   function resetLayout() {
     const parts = ORDER0.map((k) => part(shell, k)).filter(Boolean).concat([bar, shell]);
-    flip(parts, () => { layout = { order: ORDER0.slice(), tabs: 'top' }; placeParts(shell); placeBar(); }, 640);
+    flip(parts, () => { layout = { cols: COLS0(), tabs: 'top' }; placeParts(shell); placeBar(); }, 640);
     saveLayout();
   }
 

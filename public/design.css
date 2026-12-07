@@ -363,3 +363,8 @@ input[type=search]:focus, input[placeholder^="Search" i]:focus, input[placeholde
 .pv-text { margin: 0 auto; max-width: 1100px; display: flex; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; font: 13px/1.55 ui-monospace, "JetBrains Mono", Menlo, monospace; color: var(--text); overflow: auto; box-shadow: 0 18px 60px rgba(0, 0, 0, .5); }
 .pv-nums { text-align: right; color: var(--dim); user-select: none; white-space: pre; opacity: .7; } .pv-code { white-space: pre; flex: 1; min-width: 0; tab-size: 4; }
 @media (max-width: 860px) { .pv-title { max-width: 30vw; } .pv-bar { flex-wrap: wrap; } .pv-nav { width: 38px; height: 38px; } }
+
+/* visualizer: a row of bars bouncing like an audio spectrum along the bottom of the message */
+.sp-visualizer .sp-fx .v { bottom: 0; width: 1.6%; height: 64%; border-radius: 3px 3px 0 0; transform-origin: 50% 100%; transform: scaleY(.12); background: linear-gradient(to top, color-mix(in srgb, var(--sp) 85%, transparent), color-mix(in srgb, var(--sp) 22%, transparent)); animation: sp-eq var(--d, .5s) ease-in-out infinite alternate; }
+@keyframes sp-eq { 0% { transform: scaleY(.1); } 35% { transform: scaleY(calc(var(--top, .8) * .55)); } 100% { transform: scaleY(var(--top, .8)); } }
+@media (prefers-reduced-motion: reduce) { .sp-visualizer .sp-fx .v { animation: none; transform: scaleY(.35); } }
