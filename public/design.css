@@ -439,3 +439,6 @@ input:focus::placeholder, textarea:focus::placeholder { color: color-mix(in srgb
 /* tags that are "filter only": a small eye on the chip, and the switch in the tag manager */
 .ptag.fo svg { width: 12px; height: 12px; margin-left: 5px; opacity: .8; vertical-align: -1px; }
 .tm-fo { display: flex; align-items: center; gap: 8px; margin: 6px 2px 2px; font-size: 12.5px; cursor: pointer; } .tm-fo input { width: auto; flex: none; } .tm-fo small { font-size: 11.5px; }
+
+/* hovering a main button keeps the theme's accent, whatever the built-in Poolside rules say */
+.btn.pri:hover, [data-theme=poolside] .btn.pri:hover, html[data-design=clean] .btn.pri:hover { background: color-mix(in srgb, var(--accent) 88%, #ffffff) !important; border-color: var(--accent) !important; color: var(--accent-t) !important; }

@@ -691,7 +691,7 @@ input[type=color]::-webkit-color-swatch { border: 0; border-radius: 7px; }
 
 /* ---------- soft style: tinted orange instead of solid green or gradient fills ---------- */
 .btn.pri, [data-theme=poolside] .btn.pri { background: rgba(var(--accent-rgb), .18); color: var(--accent2); border: 1px solid rgba(var(--accent-rgb), .55); font-weight: 700; }
-.btn.pri:hover, [data-theme=poolside] .btn.pri:hover { background: rgba(var(--cy-rgb), .3); border-color: var(--cy); color: #ffc388; }
+.btn.pri:hover, [data-theme=poolside] .btn.pri:hover { background: rgba(var(--accent-rgb), .32); border-color: var(--accent); color: color-mix(in srgb, var(--accent2) 65%, #ffffff); }   /* the hover look follows the theme's accent (it was a fixed orange) */
 :root[data-theme=light] .btn.pri { color: #a24a08; background: rgba(194, 87, 12, .12); border-color: rgba(194, 87, 12, .45); }
 .btn.pri::after { display: none; }
 .seg button.on { background: rgba(var(--accent-rgb), .2); color: var(--accent2); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .5); }
