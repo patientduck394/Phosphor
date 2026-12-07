@@ -406,3 +406,8 @@ input:focus, textarea:not(#cin):focus { background: color-mix(in srgb, var(--pan
 .si:focus:not(:focus-visible), .ib:focus:not(:focus-visible), .btn:focus:not(:focus-visible) { outline: 0 !important; }
 
 .sb-car svg, .wb-car svg { width: 14px; height: 14px; vertical-align: middle; }
+
+/* the Source code button is a quiet sub-button (highlight tint, readable text), not a filled one: the filled look went dark on dark themes */
+.src-btn { border-radius: 10px; padding: 7px 18px; font-weight: 700; letter-spacing: .01em; }
+.src-btn svg { width: 17px; height: 17px; }
+a.btn.src-btn, a.btn.src-btn:hover { color: color-mix(in srgb, var(--cy) 62%, var(--text)) !important; text-decoration: none; }

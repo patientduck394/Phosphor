@@ -1487,7 +1487,7 @@
       const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', text });
       el.append(h('h4', { text: 'About and credits' }),
         h('div', { class: 'credit' }, h('b', { text: 'Source code' }), h('p', {}, 'Phosphor is free and open. Read the code, report a problem or make your own copy!'),
-          h('a', { class: 'btn pri sm src-btn', href: 'https://github.com/patientduck394/Phosphor', target: '_blank', rel: 'noopener noreferrer' }, ico('code'), h('span', { text: 'Source code' }))),
+          h('a', { class: 'btn sm src-btn', href: 'https://github.com/patientduck394/Phosphor', target: '_blank', rel: 'noopener noreferrer' }, ico('code'), h('span', { text: 'Source code' }))),
         h('div', { class: 'credit' }, h('b', { text: 'Twemoji' }), h('p', {}, 'All emojis are drawn with ', link('https://github.com/jdecked/twemoji', 'Twemoji'), ' graphics, Copyright 2019 Twitter, Inc and other contributors, licensed under ', link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'), '. The graphics are used as they are, with no changes!')),
         h('div', { class: 'credit' }, h('b', { text: 'Themes' }), h('p', {}, 'Every theme, the built-in ones, the ones people shared in Discover (before and after this notice) and the ones you make, is released under ', link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0 1.0'), ' (public domain). Themes belong to everybody: use, change and share them freely, no credit needed!')),
         h('div', { class: 'credit' }, h('b', { text: 'Vadivam icons' }), h('p', {}, 'Interface icons are from Vadivam by Praveen Juge, MIT license!')));
