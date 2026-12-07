@@ -406,3 +406,5 @@ a { color: var(--cy); } .credit a, .m a, .tx a { color: var(--cy); text-decorati
 .fp.unread, .gp.unread { box-shadow: inset 3px 0 0 var(--cy); }
 .nbk-btn.on { color: var(--cy); background: rgba(var(--cy-rgb), .16); }
 .sb-head:hover, .cat:hover { color: var(--cy); }
+
+.sb-car svg, .wb-car svg { width: 14px; height: 14px; vertical-align: middle; }

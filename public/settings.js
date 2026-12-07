@@ -377,7 +377,7 @@
         const state = cur.allow & bit ? 'allow' : cur.deny & bit ? 'deny' : 'none';
         const set = (st) => save((cur.allow & ~bit) | (st === 'allow' ? bit : 0), (cur.deny & ~bit) | (st === 'deny' ? bit : 0));
         wrap.append(h('div', { class: 'ov-row' }, h('div', { class: 'g' }, h('b', { text: label }), h('div', { class: 'muted', text: hint })),
-          h('div', { class: 'ov-tri', role: 'group', 'aria-label': label }, h('button', { type: 'button', class: 'deny' + (state === 'deny' ? ' on' : ''), title: 'Deny', 'aria-label': 'Deny', onclick: () => set('deny') }, '✕'), h('button', { type: 'button', class: 'none' + (state === 'none' ? ' on' : ''), title: 'No change', 'aria-label': 'No change', onclick: () => set('none') }, '/'), h('button', { type: 'button', class: 'allow' + (state === 'allow' ? ' on' : ''), title: 'Allow', 'aria-label': 'Allow', onclick: () => set('allow') }, '✓'))));
+          h('div', { class: 'ov-tri', role: 'group', 'aria-label': label }, h('button', { type: 'button', class: 'deny' + (state === 'deny' ? ' on' : ''), title: 'Deny', 'aria-label': 'Deny', onclick: () => set('deny') }, ico('x')), h('button', { type: 'button', class: 'none' + (state === 'none' ? ' on' : ''), title: 'No change', 'aria-label': 'No change', onclick: () => set('none') }, ico('minus')), h('button', { type: 'button', class: 'allow' + (state === 'allow' ? ' on' : ''), title: 'Allow', 'aria-label': 'Allow', onclick: () => set('allow') }, ico('check')))));
       }
       wrap.append(h('div', { class: 'muted', style: 'margin-top:10px;font-size:12px', text: 'Admins and the server owner are never limited by these.' }));
     };
@@ -434,7 +434,7 @@
       chips.textContent = '';
       for (const id of chosen) {
         const u = (S.members[s.id] || []).find((x) => x.id === id);
-        chips.append(h('span', { class: 'chip pp-chip' }, u ? nameOf(u) : 'User ' + id, h('button', { type: 'button', title: 'Remove', 'aria-label': 'Remove', onclick: () => { chosen.delete(id); draw(); } }, '✕')));
+        chips.append(h('span', { class: 'chip pp-chip' }, u ? nameOf(u) : 'User ' + id, h('button', { type: 'button', title: 'Remove', 'aria-label': 'Remove', onclick: () => { chosen.delete(id); draw(); } }, ico('x'))));
       }
       list.textContent = '';
       const rows = all().filter((u) => !q || (nameOf(u) + ' ' + u.username).toLowerCase().includes(q)).slice(0, 60);

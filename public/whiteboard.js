@@ -411,7 +411,7 @@
     const sample = (id, c) => { const el = document.createElementNS(NS, 'svg'); el.setAttribute('viewBox', '0 0 120 34'); el.setAttribute('class', 'wb-ink-sample'); el.innerHTML = '<g>' + AI.strokeSvg(stroke(id, c, Math.min(14, AI.BASE[id] || 8), 'M10 24Q35 4 60 20T110 12')) + '</g>'; return el; };
     const inkBtn = h('button', { type: 'button', class: 'btn sm wb-inkbtn', title: 'Choose an ink' });
     const panel = h('div', { class: 'wb-inks hide' });
-    const paintInkBtn = () => { inkBtn.textContent = ''; inkBtn.append(sample(ink, color), h('span', { text: NAME[ink] || ink }), h('span', { class: 'wb-car', text: '▾' })); };
+    const paintInkBtn = () => { inkBtn.textContent = ''; inkBtn.append(sample(ink, color), h('span', { text: NAME[ink] || ink }), h('span', { class: 'wb-car' }, ico('arrow-down'))); };
     const paintPanel = () => {
       panel.textContent = '';
       const tabs = h('div', { class: 'wb-ink-tabs' }, ...GROUPS.map(([id, name]) => h('button', { type: 'button', class: 'wb-ink-tab' + (id === group ? ' on' : ''), text: name, onclick: () => { group = id; paintPanel(); } })));
@@ -517,7 +517,7 @@
     const sample = (id, c) => { const el = document.createElementNS(NSV, 'svg'); el.setAttribute('viewBox', '0 0 120 34'); el.setAttribute('class', 'wb-ink-sample'); el.innerHTML = '<g>' + AI.strokeSvg({ t: id, c, w: Math.min(14, AI.BASE[id] || 8), d: 'M10 24Q35 4 60 20T110 12' }) + '</g>'; return el; };
     const inkBtn = h('button', { type: 'button', class: 'btn sm wb-inkbtn', title: 'Choose an ink' });
     const panel = h('div', { class: 'wb-inks wb-inks-float hide' });
-    const paintBtn = () => { inkBtn.textContent = ''; inkBtn.append(sample(D.ink, D.color), h('span', { text: NAME[D.ink] || D.ink }), h('span', { class: 'wb-car', text: '▾' })); };
+    const paintBtn = () => { inkBtn.textContent = ''; inkBtn.append(sample(D.ink, D.color), h('span', { text: NAME[D.ink] || D.ink }), h('span', { class: 'wb-car' }, ico('arrow-down'))); };
     const setErase = (v) => { D.erase = v; eraseB.classList.toggle('on', v); ov.style.cursor = v ? 'cell' : 'crosshair'; };
     const paintPanel = () => {
       panel.textContent = '';

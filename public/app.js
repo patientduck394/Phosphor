@@ -73,7 +73,19 @@
   };
   const blobUrl = (id) => '/api/blob/' + id;
   // the picture beside a channel name: the icon its people picked (an emoji or a Vadivam icon), or the default for its type
-  const vicon = (n) => (window.PHV || {})[n] || (window.PHV_ALL || {})[n] || '';   // the small set the app uses, then the whole Vadivam set
+  // Every icon in Phosphor is a real Vadivam icon. The app's own older names (back, gear, r_tag...) are looked up here and drawn with the Vadivam icon that means the same thing;
+  // the "off" ones (muted mic, silent speaker...) are the Vadivam icon with a slash across it.
+  const VMAP = { back: 'arrow-left', clip: 'paperclip', down: 'arrow-down', edit: 'pencil', forum: 'message-square', gear: 'settings', more: 'ellipsis', msg: 'message-square', smile: 'heart', warn: 'triangle-exclamation-point', filter: 'funnel', logout: 'arrow-left',
+    r_camera: 'video', r_compass: 'compass', r_flag: 'flag', r_folderOpen: 'folder', r_forum: 'message-square', r_gallery: 'layout-grid', r_full: 'fullscreen', r_gif: 'film', r_layout: 'layout-grid', r_music: 'disc', r_picture: 'image', r_pin: 'pin', r_pip: 'airplay', r_play: 'play', r_pause: 'pause',
+    r_plane: 'send', r_screen: 'monitor', r_shield: 'shield', r_sndbd: 'speaker', r_splash: 'droplets', r_sticker: 'sticker', r_sticky: 'sticky-note', r_tag: 'tag', r_vol: 'volume-2', r_volume: 'volume-2', r_mic: 'mic', r_headphones: 'headphones', r_phone: 'phone', r_bell: 'bell', r_megaphone: 'megaphone',
+    r_copy: 'copy', r_link: 'link', r_speaker: 'speaker', r_chevup: 'arrow-up', r_media: 'film', r_update: 'refresh-cw', r_transfer: 'share', r_create: 'plus', r_recall: 'search', r_name: 'user', r_id: 'hash', r_st: 'circle' };
+  const VOFF = { r_micOff: 'mic', r_phoneOff: 'phone', r_volumeOff: 'volume-2', r_volx: 'volume-2', r_bellOff: 'bell', r_videoOff: 'video' };
+  const vicon = (n) => {
+    const all = window.PHV_ALL || {};
+    if (VOFF[n] && all[VOFF[n]]) return all[VOFF[n]] + '<path d="M4 4l16 16"/>';
+    if (VMAP[n] && all[VMAP[n]]) return all[VMAP[n]];
+    return all[n] || (window.PHV || {})[n] || '';
+  };
   const chIco = (c) => {
     const v = c.icon || '';
     if (v.startsWith('v:') && vicon(v.slice(2))) return ico(v.slice(2));
@@ -1272,7 +1284,7 @@
       }
       if (!S.dms.length) list.append(h('div', { class: 'muted', style: 'padding:8px', text: 'No conversations yet. Press + to start one!' }));
     } else {
-      el.append(h('div', { class: 'sb-head' + (s.banner ? ' has-banner' : ''), style: s.banner ? '--bn:url("' + blobUrl(s.banner) + '")' : '', onclick: (e) => window.PHS.serverMenu(s, e.currentTarget) }, h('span', { text: s.name }), h('span', { class: 'muted', text: '▾' })));
+      el.append(h('div', { class: 'sb-head' + (s.banner ? ' has-banner' : ''), style: s.banner ? '--bn:url("' + blobUrl(s.banner) + '")' : '', onclick: (e) => window.PHS.serverMenu(s, e.currentTarget) }, h('span', { text: s.name }), h('span', { class: 'muted sb-car' }, ico('arrow-down'))));
       if (window.PHR) window.PHR.side(list, s);   // the Role Picker button sits at the very top, above the channels
       const cats = [];
       for (const c of s.channels) {

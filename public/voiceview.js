@@ -278,7 +278,7 @@
     const bar = h('div', { class: 'stk-bar' },
       h('span', { class: 'stk-by', text: s.author.display }),
       s.kind === 'note' ? h('button', { class: 'stk-x', title: 'Change color', 'aria-label': 'Change color', onclick: () => { const i = ORDER.indexOf(s.color); api('PATCH', '/api/stickies/' + s.id, { color: ORDER[(i + 1) % ORDER.length] }).catch((e) => toast(e.message, true)); } }, '●') : null,
-      h('button', { class: 'stk-x', title: 'Remove', 'aria-label': 'Remove', onclick: () => api('DELETE', '/api/stickies/' + s.id).catch((e) => toast(e.message, true)) }, '✕'));
+      h('button', { class: 'stk-x', title: 'Remove', 'aria-label': 'Remove', onclick: () => api('DELETE', '/api/stickies/' + s.id).catch((e) => toast(e.message, true)) }, ico('x')));
     el.append(bar);
     if (s.kind === 'image') {
       paintImage(el, s, bar);

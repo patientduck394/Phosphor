@@ -40,6 +40,10 @@
     const top = h('div', { class: 'top' }, ib('back', 'Back', () => shell && shell.classList.remove('chat')), h('h2', {}, ico(gallery ? 'r_gallery' : 'r_forum'), ch.name));
     if (ch.topic) top.append(h('div', { class: 'topic', text: ch.topic })); else top.append(h('div', { class: 'sp' }));
     top.append(search, canPost ? h('button', { class: 'btn pri sm', type: 'button', onclick: () => postDialog(ch, server) }, ico('plus'), gallery ? 'Add a picture' : 'New post') : null);
+    // the same icons the other channels have in their top bar: Favorites, server events and the people panel (the Notebook button joins them by itself)
+    top.append(...[ib('star', 'Add this channel to Favorites', (e) => window.PHF && window.PHF.pick(e, window.PHF.kindOfChannel(ch.id), ch.id)),
+      server ? ib('calendar', 'Server events', () => window.PHS.eventsDialog(server)) : null,
+      ib('users', server ? 'Members' : 'People in this conversation', () => { const mem = document.getElementById('mem'); if (!mem) return; if (matchMedia('(max-width: 860px)').matches) mem.classList.toggle('phone-open'); else mem.classList.toggle('hide'); A.renderMembers(); })].filter(Boolean));
     m.append(top, h('div', { class: 'fg-tagbar hide', id: 'fgtags' }));
     const body = h('div', { class: 'fgv ' + (gallery ? 'fg-gallery' : 'fg-forum'), id: 'fgv' }, h('div', { class: 'fg-empty muted', text: 'Loading...' }));
     if (gallery && canPost) {
