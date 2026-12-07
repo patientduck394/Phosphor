@@ -399,7 +399,7 @@ a.btn.pri, a.btn.pri:hover { color: var(--accent-t) !important; }   /* the link 
 /* text boxes follow the theme too (they were a flat grey): a little of the accent in the theme's panel color */
 input[type=text], input[type=password], input[type=number], input[type=email], input[type=url], input:not([type]):not(#cin), textarea:not(#cin):not(.nbk-ta) {
   background: color-mix(in srgb, var(--panel) 74%, var(--accent) 10%) !important; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line)) !important; color: var(--text) !important; }
-input:focus, textarea:not(#cin):focus { background: color-mix(in srgb, var(--panel) 68%, var(--accent) 15%) !important; }
+input:is([type=text], [type=password], [type=number], [type=email], [type=url], [type=search]):focus, input:not([type]):not(#cin):focus, textarea:not(#cin):focus { background: color-mix(in srgb, var(--panel) 68%, var(--accent) 15%) !important; }   /* (not the color swatches, checkboxes and sliders: this used to repaint a focused color button with a dim panel color) */
 /* keyboard focus rings sit right on the button (an offset ring looked like a stray highlight) */
 :focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 0 !important; }
 .si:focus-visible, .ib:focus-visible { outline-offset: -2px !important; }
