@@ -49,7 +49,8 @@
   })();
   const GROUPS = ['All', 'Core syntax', 'Styles', 'Chips', 'Aero chips', 'Rim chips', 'Gel styles', 'Mark chips', 'Highlights', 'Wobble and jelly', 'Dark chips', 'Effects', 'Style packs', 'Poolside', 'Unique', 'Snippets', 'Notebook', 'Tags'];
   // the category tabs look at the style's category name; the others look at where the entry comes from
-  const CATS = { 'Chips': /chip/i, 'Aero chips': /aero/i, 'Rim chips': /^rim/i, 'Gel styles': /^gel|\bgel\b/i, 'Mark chips': /mark/i, 'Highlights': /highlight|marker|select|underline|strike|^gel box|bracket|accent|halo|spotlight/i, 'Wobble and jelly': /wobble|jelly/i, 'Dark chips': /^dark|^midnight/i, 'Effects': /effect|neon|glow/i, 'Style packs': /pack/i };
+  const CATS = { 'Chips': /^(?!.*pack)(?!dark gel).*chip/i,   // (marketplace style packs have their own tab)
+    'Aero chips': /aero/i, 'Rim chips': /^rim/i, 'Gel styles': /^gel|\bgel\b/i, 'Mark chips': /mark/i, 'Highlights': /highlight|marker|select|underline|strike|^gel box|bracket|accent|halo|spotlight/i, 'Wobble and jelly': /wobble|jelly/i, 'Dark chips': /^dark|^midnight/i, 'Effects': /effect|neon|glow/i, 'Style packs': /pack/i };
   const PAGE = 30;
   let index = null, loadingData = null, open = null;
   const lower = (s) => String(s).toLowerCase();
