@@ -151,7 +151,7 @@
       }
       if (strip.children[i] !== el) strip.insertBefore(el, strip.children[i] || null);
       if (fresh && !reduce()) { el.classList.add('enter'); setTimeout(() => el.classList.remove('enter'), 600); }
-      if (pop === t.id && !fresh && on && !reduce() && !instant) { el.classList.remove('tpop'); void el.offsetWidth; el.classList.add('tpop'); setTimeout(() => el.classList.remove('tpop'), 260); }
+      if (pop === t.id && !fresh && on && !reduce() && !instant) { el.classList.remove('tpop'); void el.offsetWidth; el.classList.add('tpop'); setTimeout(() => el.classList.remove('tpop'), 340); }
       el._r = el.getBoundingClientRect();
       if (on) { const sr = strip.getBoundingClientRect(), r = el.getBoundingClientRect(); if (r.left < sr.left || r.right > sr.right) el.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: reduce() ? 'auto' : 'smooth' }); }
     });
