@@ -10,7 +10,7 @@
   const CHIP = new RegExp([
     '!{1,3}[^A-Z\\s]{0,2}([A-Z]{1,2})#[^#\\n]+#',
     '\\+\\+([A-Z]{1,2})[!~%:^+?]?[^+\\n]+?\\+\\+',
-    '#([A-Z]{1,2})#[^#\\n]+#[#_~=\\]\\[>-]?',
+    '#([A-Z]{1,2})#[^#\\n]+#(?:\\[\\[|[#_~=\\]\\[>-])?',
     '=([A-Z]{1,2})=[^=\\n]+=(?:[A-Z]{1,2}=)?',
     '\\^\\^([A-Z]{1,2})\\^[^^\\n]+\\^\\^',
     '%([A-Z]{1,2})%[^%\\n]+%',
@@ -19,17 +19,20 @@
     '#\\/([A-Z]{1,2})([\\/=~+^%!?#.\\-*@&$|<>_()\\[\\]{}"1-4])(?:(?!\\10)[^\\n])+\\10',
     '(?<![\\w:/])(==|~~|\\/\\/|;;|!!|\\?\\?|,,|__|%%)([A-Z]{1,2})[^A-Za-z0-9\\s](?:(?!\\11)[^\\n])+\\11',
     '\\(\\(([A-Z]{1,2})[^A-Za-z0-9\\s](?:(?!\\)\\))[^\\n])+\\)\\)',
-    '%\\d{1,2}%([A-Z]{1,2})%[^%\\n]+%##',
+    '%\\d{1,2}%([A-Za-z]+)%[^%\\n]+%##',
     '=\\+([A-Z]{1,2})\\+=[^\\n]+?=\\+[A-Z]{1,2}\\+=',
     '~[A-Z][A-Z0-9-]*~[^~\\n]+~(?:[A-Z][A-Z0-9-]*~)?',
-    '#[A-Z]{1,2}\\((?:[^()\\n]|\\([^()\\n]*\\))+\\)'
+    '#[A-Z]{1,2}(?:\\.[a-z]+)?\\((?:[^()\\n]|\\([^()\\n]*\\))+\\)',
+    // the Poolside and Unique styles @plripple-1@text@, and every #<mark>C<mark>text<mark> family (these come last so the groups above keep their numbers)
+    '@[a-z][a-z0-9]*-\\d+@(?:(?!@)[^\\n])+@',
+    '#(?<gm>[^\\sA-Za-z0-9#]{1,2})[A-Z]{1,2}\\k<gm>(?:(?!\\k<gm>)[^\\n])+\\k<gm>'
   ].join('|'), 'g');
-  const OPEN = /^(?:!{1,2}[#^~=+%:;?/-]?[A-Z]{1,2}#|\+\+[A-Z]{1,2}[!~%:^+?]?|#[A-Z]{1,2}#|#[A-Z]{1,2}\(|=[A-Z]{1,2}=|\^\^[A-Z]{1,2}\^|%[A-Z]{1,2}%|#[%^+:;][A-Z]{1,2}[%^+:;]|\{badge\b ?)/;
-  const CLOSE = /(?:\+\+|\^\^|#[#_~=\][>-]|[#=%}:;+^)])$/;
+  const OPEN = /^(?:!{1,2}[#^~=+%:;?/-]?[A-Z]{1,2}#|\+\+[A-Z]{1,2}[!~%:^+?]?|#[A-Z]{1,2}#|#[A-Z]{1,2}(?:\.[a-z]+)?\(|=[A-Z]{1,2}=|\^\^[A-Z]{1,2}\^|%[A-Z]{1,2}%|#[%^+:;][A-Z]{1,2}[%^+:;]|\{badge\b ?)/;
+  const CLOSE = /(?:\+\+|\^\^|#(?:\[\[|[#_~=\][>-])|[#=%}:;+^)])$/;
   const GEN_OPEN = /^(?:[^A-Za-z0-9\s]+(?:\d{1,2}[^A-Za-z0-9\s]+)?[A-Z]{1,2}[^A-Za-z0-9\s]?|~[A-Z][A-Z0-9-]*~)/;
   const GEN_CLOSE = /(?:[^A-Za-z0-9\s]+(?:[A-Z]{1,2}[^A-Za-z0-9\s]*)?|~[A-Z][A-Z0-9-]*~)$/;
   // the inline marks outside chips: code, mentions and emojis, bold, underline, strike, italic, links
-  const INLINE = /(`[^`\n]+`)|(<@&?\d+>|<:[a-zA-Z0-9_]{2,32}:\d+>|(?<![\w])@(?:everyone|here)\b)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\[[^\]\n]+\]\([^)\n]+\))|(https?:\/\/[^\s<>)]+)/g;
+  const INLINE = /(`[^`\n]+`)|(<@&?\d+>|<:[a-zA-Z0-9_]{2,32}:\d+>|(?<![\w])@(?:everyone|here)\b)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\[[^\]\n]+\]\([^)\n]+\))|(https?:\/\/[^\s<>)]+)|(\{\/?[a-z][\w-]*\})|(\[(?:[A-Z]{1,2}|#[0-9a-fA-F]{3,8})\](?=__|~_|-_))/g;
   function inline(t) {
     let out = '', last = 0, m;
     INLINE.lastIndex = 0;
@@ -43,10 +46,18 @@
       else if (m[5]) out += sp('h-x', '~~') + '<span class="h-s">' + esc(s.slice(2, -2)) + '</span>' + sp('h-x', '~~');
       else if (m[6]) out += sp('h-x', '*') + '<span class="h-i">' + esc(s.slice(1, -1)) + '</span>' + sp('h-x', '*');
       else if (m[7]) { const k = s.indexOf(']('); out += sp('h-x', '[') + sp('h-l', s.slice(1, k)) + sp('h-x', s.slice(k)); }
+      else if (m[9] || m[10]) out += sp('h-x', s);
       else out += sp('h-l', s);
       last = m.index + s.length;
     }
     return out + esc(t.slice(last));
+  }
+  // chips whose opener and closer are told apart by their shape (written so a new family needs no change here)
+  const SHAPE_OPEN = /^(?:#(?<m>[^\sA-Za-z0-9#]{1,2})[A-Z]{1,2}\k<m>|(?<at>@[a-z][a-z0-9]*-\d+@)|(?<pc>%\d{1,2}%[A-Za-z]+%))/;
+  function shapeParts(c) {
+    const o = SHAPE_OPEN.exec(c); if (!o) return null;
+    const g = o.groups;
+    return { op: o[0], cl: g.m || (g.at ? '@' : g.pc ? '%##' : '') };
   }
   function chip(c) {
     const isBadge = /^\{badge/.test(c);
@@ -55,9 +66,10 @@
       const w = (/\|\s*([a-z]+|#[0-9a-f]{3,6})\s*(?=\||\})/i.exec(c) || [])[1] || '';
       hex = BADGE_HEX[w.toLowerCase()] || (/^#/.test(w) ? w : '');
     } else hex = CHIP_HEX[(/^[^A-Za-z]*([A-Z])/.exec(c) || [])[1]] || '';
-    const o = (OPEN.exec(c) || GEN_OPEN.exec(c) || [''])[0];
+    const sh = shapeParts(c);
+    const o = sh ? sh.op : (OPEN.exec(c) || GEN_OPEN.exec(c) || [''])[0];
     const rest = c.slice(o.length);
-    const cl = (CLOSE.exec(rest) || GEN_CLOSE.exec(rest) || [''])[0];
+    const cl = sh ? sh.cl : (CLOSE.exec(rest) || GEN_CLOSE.exec(rest) || [''])[0];
     const mid = rest.slice(0, rest.length - cl.length);
     return '<span class="h-chip"' + (hex ? ' style="--chipc:' + hex + '"' : '') + '>' + sp('o', o) + '<span class="t">' + inline(mid) + '</span>' + sp('o', cl) + '</span>';
   }
