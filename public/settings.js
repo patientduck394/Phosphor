@@ -287,6 +287,7 @@
     }
     const feet = h('div', { style: 'display:flex;gap:8px;justify-content:flex-end;width:100%' });
     let step = 1;
+    let m = null;   // the dialog: the Save button closes it, and Save is pressed long after both branches below made it
     const go = guard(async () => {
       const body = { name: name.value, topic: topic.value, icon: iconVal, category: cat.value, type: type.value === 'voice' && ch && ch.type !== 'voice' ? 'text' : type.value, slowmode: Number(slow.value), board_size: type.value === 'whiteboard' ? boardSize.value : undefined, private: priv.checked, roles: priv.checked ? [...picked] : [], users: priv.checked ? [...pickedU] : [] };
       await api(ch ? 'PATCH' : 'POST', ch ? '/api/channels/' + ch.id : '/api/servers/' + s.id + '/channels', body);
@@ -335,12 +336,12 @@
       };
       priv.onchange = () => access.classList.toggle('hide', !priv.checked);
       feet.append(h('button', { class: 'btn pri', text: 'Save changes', onclick: () => go() }));
-      const m = modal('#' + ch.name, h('div', { class: 'sgrid' }, nav, pane), feet, 'wide');
+      m = modal('#' + ch.name, h('div', { class: 'sgrid' }, nav, pane), feet, 'wide');
       m.el.querySelector('.mb2').style.cssText = 'padding:0;display:flex;flex-direction:column;flex:1;min-height:0';
       redraw();
       return m;
     }
-    const m = modal(ch ? 'Edit #' + ch.name : 'Create a channel', h('div', {}, page1, page2), feet);
+    m = modal(ch ? 'Edit #' + ch.name : 'Create a channel', h('div', {}, page1, page2), feet);
     draw();
   }
   // allow or deny some powers for a role (or one person) in one channel, or in every channel of a category; every click is saved at once

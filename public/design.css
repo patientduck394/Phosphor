@@ -295,3 +295,35 @@ html[data-design=clean] {
 :root .kd-spoiler { --sp-edge: color-mix(in srgb, var(--accent) 62%, transparent); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 38%, var(--bg2)) 0 7px, color-mix(in srgb, var(--accent) 27%, var(--bg2)) 7px 14px); box-shadow: inset 0 0 7px 1px var(--sp-edge), 0 0 0 1px var(--sp-edge); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); border-radius: 7px; padding: 0 .45em; transition: background .2s, box-shadow .2s; }
 :root .kd-spoiler:hover { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 46%, var(--bg2)) 0 7px, color-mix(in srgb, var(--accent) 34%, var(--bg2)) 7px 14px); }
 :root .kd-spoiler[data-open] { --sp-edge: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 5px 1px var(--sp-edge), 0 0 0 1px var(--sp-edge); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ===== Message Notebook: a panel that floats on the right and stays open while you move between chats ===== */
+.nbk { position: fixed; top: 60px; right: 14px; width: min(360px, calc(100vw - 28px)); max-height: calc(100vh - 80px); display: none; flex-direction: column; z-index: 60; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .35), 0 2px 8px rgba(0, 0, 0, .2); overflow: hidden; }
+.nbk.open { display: flex; animation: nbIn .22s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes nbIn { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+.nbk-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 8px 14px; border-bottom: 1px solid var(--line); }
+.nbk-head > svg { width: 20px; height: 20px; color: var(--accent); }
+.nbk-head h3 { margin: 0; font-size: 15px; }
+.nbk-head .sp { flex: 1; }
+.nbk-count { font-size: 12px; }
+.nbk-add { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.nbk-quick { resize: none; min-height: 40px; font-size: 14px; }
+.nbk-list { overflow: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.nbk-note { position: relative; border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; background: var(--bg3); padding: 8px 10px 6px; transition: box-shadow .15s, transform .15s; }
+.nbk-note:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+.nbk-note.pinned::after { content: ''; position: absolute; top: 6px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.nbk-view { font-size: 14px; line-height: 1.45; cursor: text; overflow-wrap: anywhere; max-height: 260px; overflow: auto; min-height: 20px; }
+.nbk-ta { width: 100%; resize: none; font: 13px/1.45 ui-monospace, "JetBrains Mono", monospace; min-height: 70px; background: var(--bg); }
+.nbk-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; font-size: 11px; min-height: 28px; }
+.nbk-tools { display: flex; opacity: 0; transition: opacity .15s; }
+.nbk-note:hover .nbk-tools, .nbk-note:focus-within .nbk-tools { opacity: 1; }
+.nbk-tools .ib { width: 26px; height: 26px; } .nbk-tools .ib svg { width: 15px; height: 15px; }
+.nbk-empty { text-align: center; padding: 22px 10px; } .nbk-empty svg { width: 34px; height: 34px; color: var(--dim); opacity: .7; } .nbk-empty p { margin: 6px 0 0; }
+.nbk-c-yellow { border-left-color: #f5c542; background: color-mix(in srgb, #f5c542 11%, var(--bg3)); }
+.nbk-c-orange { border-left-color: #ff9b3d; background: color-mix(in srgb, #ff9b3d 11%, var(--bg3)); }
+.nbk-c-pink { border-left-color: #ff6fae; background: color-mix(in srgb, #ff6fae 11%, var(--bg3)); }
+.nbk-c-purple { border-left-color: #a97bff; background: color-mix(in srgb, #a97bff 11%, var(--bg3)); }
+.nbk-c-blue { border-left-color: #4d8dff; background: color-mix(in srgb, #4d8dff 11%, var(--bg3)); }
+.nbk-c-teal { border-left-color: #2dd4bf; background: color-mix(in srgb, #2dd4bf 11%, var(--bg3)); }
+.nbk-c-green { border-left-color: #4ade80; background: color-mix(in srgb, #4ade80 11%, var(--bg3)); }
+.nbk-btn.on { color: var(--accent); background: rgba(var(--accent-rgb), .16); }
+@media (max-width: 860px) { .nbk { top: auto; bottom: 8px; right: 8px; left: 8px; width: auto; max-height: 70vh; } .nbk-tools { opacity: 1; } }

@@ -423,6 +423,8 @@
       const s = srv(d.server.id);
       if (s) Object.assign(s, d.server);
       render();
+    } else if (t === 'notebook') {
+      if (window.PHN) window.PHN.sync(d);
     } else if (t === 'server_delete') {
       S.servers = S.servers.filter((s) => s.id !== d.server_id);
       if (S.cur.server === d.server_id) goHome();

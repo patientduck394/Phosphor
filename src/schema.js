@@ -1,6 +1,9 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 28;
+export const SCHEMA_VERSION = 29;
 export const DDL = [
+  // version 29: the Message Notebook (little Keydown notes that belong to a person, not a channel)
+  'CREATE TABLE IF NOT EXISTS notebook (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, body TEXT NOT NULL DEFAULT \'\', pinned INTEGER NOT NULL DEFAULT 0, color TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL, updated INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS notebook_user ON notebook(user_id, pinned, updated)',
   // version 27: channel and category permissions (per role or person, allow or deny); scope is 'channel' (ref = the channel id) or 'category' (ref = the category name)
   "CREATE TABLE IF NOT EXISTS perm_overwrites(server_id INTEGER NOT NULL, scope TEXT NOT NULL, ref TEXT NOT NULL, target_type TEXT NOT NULL, target_id INTEGER NOT NULL, allow INTEGER NOT NULL DEFAULT 0, deny INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(server_id, scope, ref, target_type, target_id))",
   // version 26: site mods that site admins appointed in the app (the MODS setting lists more, fixed ones)

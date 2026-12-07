@@ -21,11 +21,12 @@ import { routes14 } from './api14.js';
 import { routes15 } from './api15.js';
 import { routes16, whoIs, deviceCookie } from './api16.js';
 import { routes17 } from './api17.js';
+import { routes18 } from './api18.js';
 import { audienceOf } from './core.js';
 
 export { Hub } from './hub.js';
 
-const ALL = [...routes, ...routes2, ...routes3, ...routes4, ...routes5, ...routes6, ...routes7, ...routes8, ...routes9, ...routes10, ...routes11, ...routes12, ...routes13, ...routes14, ...routes15, ...routes16, ...routes17];
+const ALL = [...routes, ...routes2, ...routes3, ...routes4, ...routes5, ...routes6, ...routes7, ...routes8, ...routes9, ...routes10, ...routes11, ...routes12, ...routes13, ...routes14, ...routes15, ...routes16, ...routes17, ...routes18];
 let ready = false;
 
 async function ensureSchema(env) {
