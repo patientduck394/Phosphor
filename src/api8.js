@@ -21,10 +21,11 @@ async function listPosts(x, m) {
       (SELECT mf.blob_id FROM msg_files mf WHERE mf.message_id=(SELECT MIN(id) FROM messages m WHERE m.channel_id=c.id) AND mf.mime LIKE 'image/%' LIMIT 1) AS cover
     FROM channels c WHERE c.parent_id=? AND c.type='thread' ORDER BY c.last_message DESC LIMIT 150`, ch.id);
   const users = await usersById(D, rows.map((r) => r.owner_id));
-  const tagOf = new Map(); if (rows.length) for (const t of await D.all(`SELECT l.thread_id, t.id, t.name, t.color FROM post_tag_links l JOIN post_tags t ON t.id=l.tag_id WHERE l.thread_id IN (${inList(rows.length)}) ORDER BY t.position, t.id`, ...rows.map((r) => r.id))) { if (!tagOf.has(t.thread_id)) tagOf.set(t.thread_id, []); tagOf.get(t.thread_id).push({ id: t.id, name: t.name, color: t.color }); }
+  const tagOf = new Map(); if (rows.length) for (const t of await D.all(`SELECT l.thread_id, t.id, t.name, t.color, t.filter_only FROM post_tag_links l JOIN post_tags t ON t.id=l.tag_id WHERE l.thread_id IN (${inList(rows.length)}) ORDER BY t.position, t.id`, ...rows.map((r) => r.id))) { if (!tagOf.has(t.thread_id)) tagOf.set(t.thread_id, []); tagOf.get(t.thread_id).push({ id: t.id, name: t.name, color: t.color, filter_only: !!t.filter_only }); }
   const wantTag = Number(new URL(x.req.url).searchParams.get('tag')) || 0;
   const posts = rows
-    .filter((r) => !wantTag || (tagOf.get(r.id) || []).some((t) => t.id === wantTag))
+    // "filter only" tags: a post wearing one is left out of All and only shows when that tag is the one you filter by
+    .filter((r) => (wantTag ? (tagOf.get(r.id) || []).some((t) => t.id === wantTag) : !(tagOf.get(r.id) || []).some((t) => t.filter_only)))
     .filter((r) => !q || (r.name + ' ' + (r.body || '')).toLowerCase().includes(q))
     .map((r) => ({ id: r.id, title: r.name, author: brief(users.get(r.owner_id)) || { id: r.owner_id, display: 'Someone' }, created: r.created, last_at: r.last_at || r.created, replies: Math.max(0, (r.n || 1) - 1), preview: String(r.body || '').slice(0, 220), cover: r.cover || null, tags: tagOf.get(r.id) || [] }));
   return json({ posts });

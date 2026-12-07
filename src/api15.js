@@ -9,7 +9,7 @@ const isColor = (c) => /^#[0-9a-fA-F]{6}$/.test(String(c || ''));
 const isMod = (st) => !!st && (st.owner || (st.perms & (P.ADMIN | P.MANAGE_MESSAGES | P.MANAGE_CHANNELS)) !== 0);
 
 async function tagList(D, channelId) {
-  const tags = await D.all('SELECT id, name, color FROM post_tags WHERE channel_id=? ORDER BY position, id', channelId);
+  const tags = await D.all('SELECT id, name, color, filter_only FROM post_tags WHERE channel_id=? ORDER BY position, id', channelId);
   const cfg = await D.first('SELECT mod_only FROM post_tag_cfg WHERE channel_id=?', channelId);
   return { tags, mod_only: !!(cfg && cfg.mod_only) };
 }
@@ -31,9 +31,9 @@ async function putTags(x, m) {
   let pos = 0;
   for (const t of incoming) {
     const name = cleanName(t.name, 24); if (!name) continue;
-    const color = isColor(t.color) ? String(t.color).toLowerCase() : '#22c55e';
-    if (t.id && haveIds.has(Number(t.id))) { await D.run('UPDATE post_tags SET name=?, color=?, position=? WHERE id=?', name, color, pos++, Number(t.id)); keep.add(Number(t.id)); }
-    else { const row = await D.first('INSERT INTO post_tags(channel_id,name,color,position) VALUES(?,?,?,?) RETURNING id', ch.id, name, color, pos++); keep.add(row.id); }
+    const color = isColor(t.color) ? String(t.color).toLowerCase() : '#22c55e', fo = t.filter_only ? 1 : 0;
+    if (t.id && haveIds.has(Number(t.id))) { await D.run('UPDATE post_tags SET name=?, color=?, position=?, filter_only=? WHERE id=?', name, color, pos++, fo, Number(t.id)); keep.add(Number(t.id)); }
+    else { const row = await D.first('INSERT INTO post_tags(channel_id,name,color,position,filter_only) VALUES(?,?,?,?,?) RETURNING id', ch.id, name, color, pos++, fo); keep.add(row.id); }
   }
   for (const id of haveIds) if (!keep.has(id)) await D.batch([D.stmt('DELETE FROM post_tag_links WHERE tag_id=?', id), D.stmt('DELETE FROM post_tags WHERE id=?', id)]);
   await D.run('INSERT INTO post_tag_cfg(channel_id,mod_only) VALUES(?,?) ON CONFLICT(channel_id) DO UPDATE SET mod_only=excluded.mod_only', ch.id, b.mod_only ? 1 : 0);

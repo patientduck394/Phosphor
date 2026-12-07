@@ -14,7 +14,7 @@
   // a tag is a colored pill: its color tints the pill and the text is lightened or darkened so it stays readable
   const lum = (hex) => { const n = parseInt(String(hex).slice(1), 16) || 0, r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
   const tagStyle = (color) => '--tc:' + color + ';--tcx:color-mix(in srgb, ' + color + ' 50%, var(--text, #fff))';
-  const tagChip = (t, extra) => h('span', Object.assign({ class: 'ptag', style: tagStyle(t.color), title: t.name }, extra || {}), h('i', { class: 'ptag-dot' }), t.name);
+  const tagChip = (t, extra) => h('span', Object.assign({ style: tagStyle(t.color), title: t.name + (t.filter_only ? ' (filter only: shown only when you filter by this tag)' : '') }, extra || {}, { class: ((extra && extra.class) || 'ptag') + (t.filter_only ? ' fo' : '') }), h('i', { class: 'ptag-dot' }), t.name, t.filter_only ? ico('eye') : null);
   const canTag = (p) => state.tags.tags.length > 0 && (state.tags.mod || (!state.tags.mod_only && p.author.id === S.me.id));
   const SUGGESTED = [['Fixed', '#22c55e'], ['In progress', '#eab308'], ['Bug', '#ef4444'], ['Idea', '#3b82f6'], ['Planned', '#a855f7'], ['Question', '#f97316']];
   const SWATCHES = ['#22c55e', '#eab308', '#ef4444', '#3b82f6', '#a855f7', '#f97316', '#ec4899', '#14b8a6', '#94a3b8'];
@@ -162,7 +162,7 @@
 
   // the tag manager (people who can manage channels): names, colors, the order, and whether only moderators may tag
   function tagManager(ch) {
-    const work = state.tags.tags.map((t) => ({ id: t.id, name: t.name, color: t.color })), list = h('div', { class: 'tm-list' });
+    const work = state.tags.tags.map((t) => ({ id: t.id, name: t.name, color: t.color, filter_only: !!t.filter_only })), list = h('div', { class: 'tm-list' });
     let modOnly = !!state.tags.mod_only;
     const draw = () => {
       list.textContent = '';
@@ -171,7 +171,8 @@
         const name = h('input', { type: 'text', maxlength: 24, value: t.name, placeholder: 'Tag name', oninput: (e) => { t.name = e.target.value; prev.replaceWith((prev = tagChip({ name: t.name || 'Tag', color: t.color }))); } });
         let prev = tagChip(t);
         const sw = h('div', { class: 'tm-sw' }, ...SWATCHES.map((c) => h('button', { type: 'button', class: 'tm-swb' + (c.toLowerCase() === String(t.color).toLowerCase() ? ' on' : ''), style: 'background:' + c, title: c, onclick: () => { t.color = c; draw(); } })));
-        list.append(h('div', { class: 'tm-row' }, h('div', { class: 'tm-top' }, col, name, prev, h('button', { class: 'btn sm', type: 'button', title: 'Move up', text: '↑', disabled: i === 0, onclick: () => { [work[i - 1], work[i]] = [work[i], work[i - 1]]; draw(); } }), h('button', { class: 'btn sm', type: 'button', title: 'Remove this tag', text: '×', onclick: () => { work.splice(i, 1); draw(); } })), sw));
+        const fo = h('label', { class: 'tm-fo', title: 'Posts with this tag are left out of All and only show when this tag is the one you filter by' }, h('input', { type: 'checkbox', checked: !!t.filter_only, onchange: (e) => { t.filter_only = e.target.checked; prev.replaceWith((prev = tagChip(t))); } }), h('span', {}, h('b', { text: 'Filter only' }), h('small', { class: 'muted', text: ' Hidden from All, shown only when this tag is picked' })));
+        list.append(h('div', { class: 'tm-row' }, h('div', { class: 'tm-top' }, col, name, prev, h('button', { class: 'btn sm', type: 'button', title: 'Move up', text: '↑', disabled: i === 0, onclick: () => { [work[i - 1], work[i]] = [work[i], work[i - 1]]; draw(); } }), h('button', { class: 'btn sm', type: 'button', title: 'Remove this tag', text: '×', onclick: () => { work.splice(i, 1); draw(); } })), sw, fo));
       });
       if (!work.length) list.append(h('p', { class: 'muted', text: 'No tags yet. Add your own, or start from the suggestions below!' }));
     };

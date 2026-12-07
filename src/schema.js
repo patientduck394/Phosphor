@@ -1,5 +1,5 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 29;
+export const SCHEMA_VERSION = 30;
 export const DDL = [
   // version 29: the Message Notebook (little Keydown notes that belong to a person, not a channel)
   'CREATE TABLE IF NOT EXISTS notebook (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, body TEXT NOT NULL DEFAULT \'\', pinned INTEGER NOT NULL DEFAULT 0, color TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL, updated INTEGER NOT NULL)',
@@ -92,7 +92,7 @@ export const DDL = [
   'CREATE INDEX IF NOT EXISTS pick_q_server ON pick_q(server_id, position)',
   "CREATE TABLE IF NOT EXISTS pick_a (id INTEGER PRIMARY KEY AUTOINCREMENT, q_id INTEGER NOT NULL, label TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', role_id INTEGER NOT NULL, position INTEGER NOT NULL DEFAULT 0)",
   'CREATE INDEX IF NOT EXISTS pick_a_q ON pick_a(q_id, position)',
-  "CREATE TABLE IF NOT EXISTS post_tags (id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#22c55e', position INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS post_tags (id INTEGER PRIMARY KEY AUTOINCREMENT, channel_id INTEGER NOT NULL, name TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#22c55e', position INTEGER NOT NULL DEFAULT 0, filter_only INTEGER NOT NULL DEFAULT 0)",
   'CREATE INDEX IF NOT EXISTS post_tags_ch ON post_tags(channel_id, position)',
   'CREATE TABLE IF NOT EXISTS post_tag_links (thread_id INTEGER NOT NULL, tag_id INTEGER NOT NULL, PRIMARY KEY (thread_id, tag_id))',
   'CREATE INDEX IF NOT EXISTS post_tag_links_tag ON post_tag_links(tag_id)',
@@ -195,6 +195,11 @@ export const MIGRATE_9 = [
   "ALTER TABLE users ADD COLUMN suspend_reason TEXT NOT NULL DEFAULT ''",
   'ALTER TABLE servers ADD COLUMN admin_hidden INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE channels ADD COLUMN locked INTEGER NOT NULL DEFAULT 0',
+];
+
+// run once when upgrading to version 30: a tag can be "filter only" (posts wearing it are hidden from All and only show when that tag is picked)
+export const MIGRATE_30 = [
+  'ALTER TABLE post_tags ADD COLUMN filter_only INTEGER NOT NULL DEFAULT 0',
 ];
 
 // run once when upgrading to version 28: every theme (the ones shared before this too) is CC0, public domain, because a look belongs to everybody

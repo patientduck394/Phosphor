@@ -3,7 +3,7 @@
 // Everything under /api is handled here, /ws opens the live connection, and the pages come from /public.
 
 import { HttpError, json, db, bad, authUser, readJson } from './lib.js';
-import { DDL, SCHEMA_VERSION, MIGRATE_2, MIGRATE_3, MIGRATE_4, MIGRATE_5, MIGRATE_6, MIGRATE_8, MIGRATE_9, MIGRATE_10, MIGRATE_11, MIGRATE_13, MIGRATE_14, MIGRATE_15, MIGRATE_16, MIGRATE_17, MIGRATE_18, MIGRATE_19, MIGRATE_23, MIGRATE_25, MIGRATE_28 } from './schema.js';
+import { DDL, SCHEMA_VERSION, MIGRATE_30, MIGRATE_2, MIGRATE_3, MIGRATE_4, MIGRATE_5, MIGRATE_6, MIGRATE_8, MIGRATE_9, MIGRATE_10, MIGRATE_11, MIGRATE_13, MIGRATE_14, MIGRATE_15, MIGRATE_16, MIGRATE_17, MIGRATE_18, MIGRATE_19, MIGRATE_23, MIGRATE_25, MIGRATE_28 } from './schema.js';
 import { routes } from './api.js';
 import { routes2 } from './api2.js';
 import { routes3 } from './api3.js';
@@ -42,6 +42,7 @@ async function ensureSchema(env) {
   if (have < SCHEMA_VERSION) {
     await D.batch(DDL.map((s) => D.stmt(s)));
     if (have < 2) for (const q of MIGRATE_2) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
+    if (have < 30) for (const q of MIGRATE_30) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
     if (have < 28) for (const q of MIGRATE_28) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
     if (have < 25) for (const q of MIGRATE_25) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
     if (have < 24) for (const q of MIGRATE_23) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
