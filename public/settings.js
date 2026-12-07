@@ -487,6 +487,8 @@
       { label: A.isMuted('server', s.id) ? 'Unmute server' : 'Mute server', run: () => toggleMute('server', s.id) },
       myPerm(s, P.CREATE_INVITE) ? { label: 'Invite people', run: () => invite(s) } : null,
       '-',
+      ...(window.PHFL ? window.PHFL.menuFor(s) : []),
+      '-',
       { label: 'Mark all servers as read', run: markAllRead },
     ], null, { x: e.clientX, y: e.clientY });
   }

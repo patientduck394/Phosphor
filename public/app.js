@@ -1219,7 +1219,8 @@
     const homeWaiting = S.dms.reduce((n, c) => n + (isMuted('channel', c.id) ? 0 : waiting(c.id)), 0) + S.friends.filter((f) => f.state === 'incoming').length;
     if (homeWaiting) home.append(nbadge(homeWaiting, 'nbr'));
     frag.append(home, h('button', { class: 'si favbtn' + (S.cur.kind === 'favs' ? ' on' : ''), title: 'Favorites', 'aria-label': 'Favorites', onclick: () => window.PHF && window.PHF.go() }, ico('star')), h('div', { class: 'sep' }));
-    for (const s of S.servers) {
+    const stat = (s) => ({ men: serverMentions(s), un: !isMuted('server', s.id) && s.channels.some((c) => !isMuted('channel', c.id) && unread(c)), wt: isMuted('server', s.id) ? 0 : s.channels.reduce((n, c) => n + (isMuted('channel', c.id) ? 0 : waiting(c.id)), 0) });
+    const serverBtn = (s) => {
       const men = serverMentions(s);
       const un = !isMuted('server', s.id) && s.channels.some((c) => !isMuted('channel', c.id) && unread(c));
       const b = h('button', { class: 'si' + (S.cur.server === s.id && S.cur.kind === 'server' ? ' on' : ''), title: s.name, 'aria-label': s.name, onclick: () => openServer(s.id), oncontextmenu: (e) => { e.preventDefault(); window.PHS.railMenu(s, e); }, ontouchstart: (e) => { const t = e.touches[0]; b._lp = setTimeout(() => { b._lp = 0; b._ate = true; window.PHS.railMenu(s, { clientX: t.clientX, clientY: t.clientY }); }, 550); }, ontouchend: (e) => { if (b._lp) clearTimeout(b._lp); if (b._ate) { b._ate = false; e.preventDefault(); } }, ontouchmove: () => { if (b._lp) clearTimeout(b._lp); } }, s.icon ? h('img', { src: blobUrl(s.icon), alt: '' }) : h('span', { text: s.name.slice(0, 2).toUpperCase() }));
@@ -1227,8 +1228,10 @@
       const wt = isMuted('server', s.id) ? 0 : s.channels.reduce((n, c) => n + (isMuted('channel', c.id) ? 0 : waiting(c.id)), 0);
       if (wt) b.append(nbadge(wt, 'nbr'));
       if (men) b.append(h('span', { class: 'badge', text: men > 99 ? '99+' : men }));
-      frag.append(b);
-    }
+      if (window.PHFL) window.PHFL.wire(b, 's', s.id);
+      return b;
+    };
+    for (const it of (window.PHFL ? window.PHFL.items(S.servers) : S.servers.map((s) => ({ t: 's', s })))) frag.append(it.t === 's' ? serverBtn(it.s) : window.PHFL.folder(it, serverBtn, stat));
     frag.append(h('button', { class: 'si discbtn' + (S.cur.kind === 'discover' ? ' on' : ''), title: 'Discover', 'aria-label': 'Discover', onclick: () => window.PHD && window.PHD.go() }, ico('r_compass')));
     frag.append(h('button', { class: 'si add', title: 'Add a server', 'aria-label': 'Add a server', onclick: () => window.PHS.addServer() }, '+'));
     const sig = [...frag.children].map((e) => e.outerHTML).join('');
@@ -1291,8 +1294,11 @@
           }
           const r = S.reads[c.id] || {};
           const muted = isMuted('channel', c.id);
-          const row = h('button', { 'data-cid': c.id, class: 'ch' + (S.cur.channel === c.id ? ' on' : '') + (!muted && unread(c) ? ' unread' : '') + (muted ? ' muted2' : '') + (c.locked ? ' locked' : ''), onclick: () => openChannel(c.id), oncontextmenu: (e) => { e.preventDefault(); window.PHS.channelMenu(s, c, e); } }, h('span', { class: 'hash' }, chIco(c)), h('span', { class: 'nm', text: c.name }));
-          if (!muted && waiting(c.id)) row.append(nbadge(waiting(c.id)));
+          // a forum or gallery has no messages of its own: its posts are threads under it, so their unread messages show on the channel itself
+          const kids = c.type === 'forum' || c.type === 'gallery' ? s.channels.filter((x) => x.parent_id === c.id && !isMuted('channel', x.id)) : [];
+          const kidsUnread = kids.some((t) => unread(t)), kidsWaiting = kids.reduce((n, t) => n + waiting(t.id), 0);
+          const row = h('button', { 'data-cid': c.id, class: 'ch' + (S.cur.channel === c.id ? ' on' : '') + (!muted && (unread(c) || kidsUnread) ? ' unread' : '') + (muted ? ' muted2' : '') + (c.locked ? ' locked' : ''), onclick: () => openChannel(c.id), oncontextmenu: (e) => { e.preventDefault(); window.PHS.channelMenu(s, c, e); } }, h('span', { class: 'hash' }, chIco(c)), h('span', { class: 'nm', text: c.name }));
+          if (!muted && waiting(c.id) + kidsWaiting) row.append(nbadge(waiting(c.id) + kidsWaiting));
           const cm = chMentions(s, c);
           if (cm) row.append(h('span', { class: 'mb', text: '@' + cm, title: cm + (cm === 1 ? ' mention' : ' mentions') }));
           list.append(row);
@@ -2412,7 +2418,7 @@
     S.ws.send(JSON.stringify({ op: 'status', status: document.hidden && chosen === 'online' ? 'idle' : chosen }));   // only plain Online turns Idle when the tab is hidden
     if (!document.hidden && S.cur.channel) { ackChannel(S.cur.channel); renderSide(); }
   });
-  window.PHA = { S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
+  window.PHA = { renderRail, S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
   (async () => {
     try {
       await start();

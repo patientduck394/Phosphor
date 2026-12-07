@@ -90,3 +90,7 @@ html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-moti
 /* parts stacked in a column (the layout builder can now go sideways AND up and down) */
 .shell > .blk.stacked { border-top: 1px solid var(--line) !important; }
 .shell > .blk { min-height: 0; }
+
+/* the little drag handles are quiet until you point at them (they were on every panel all the time) */
+.pgrip { opacity: 0; transition: opacity .18s ease; }
+.pgrip:hover, .pgrip:focus-visible, #app.arranging .pgrip, #app.dragging .pgrip { opacity: 1; }

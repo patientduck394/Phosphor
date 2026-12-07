@@ -94,14 +94,16 @@
           canTag(p) ? h('span', { class: 'fp-tagbtn', role: 'button', tabindex: '0', title: 'Tag this post', onclick: (e) => { e.stopPropagation(); e.preventDefault(); tagPost(ch, p); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); tagPost(ch, p); } } }, ico('r_tag')) : null);
         const pills = p.tags && p.tags.length ? h('div', { class: 'fp-tags' }, ...p.tags.map((t) => tagChip(t))) : null;
         const open = () => A.openChannel(p.id);
+        const thr = server && server.channels.find((c) => c.id === p.id), isNew = !!(thr && A.unread(thr) && !(A.isMuted && A.isMuted('channel', p.id)));   // posts with something you have not read yet are marked
         const menu = (e) => { const t = server && server.channels.find((c) => c.id === p.id); if (!t) return; e.preventDefault(); window.PHS.channelMenu(server, t, e); };
         if (gallery) {
-          wrap.append(h('button', { class: 'gp', type: 'button', onclick: open, oncontextmenu: menu },
+          wrap.append(h('button', { class: 'gp' + (isNew ? ' unread' : ''), type: 'button', onclick: open, oncontextmenu: menu },
+            isNew ? h('span', { class: 'p-new', text: 'New' }) : null,
             h('div', { class: 'gp-img' }, p.cover ? h('img', { src: A.blobUrl(p.cover), alt: p.title, loading: 'lazy', draggable: 'false' }) : h('div', { class: 'gp-none', text: 'No picture' })),
             h('div', { class: 'gp-title', text: p.title }), pills, meta));
         } else {
-          wrap.append(h('button', { class: 'fp', type: 'button', onclick: open, oncontextmenu: menu },
-            h('div', { class: 'fp-main' }, h('div', { class: 'fp-title', text: p.title }), pills, p.preview ? h('div', { class: 'fp-prev', text: plain(p.preview) }) : null, meta),
+          wrap.append(h('button', { class: 'fp' + (isNew ? ' unread' : ''), type: 'button', onclick: open, oncontextmenu: menu },
+            h('div', { class: 'fp-main' }, h('div', { class: 'fp-title' }, p.title, isNew ? h('span', { class: 'p-new', text: 'New' }) : null), pills, p.preview ? h('div', { class: 'fp-prev', text: plain(p.preview) }) : null, meta),
             p.cover ? h('img', { class: 'fp-cover', src: A.blobUrl(p.cover), alt: '', loading: 'lazy', draggable: 'false' }) : null));
         }
       }

@@ -171,6 +171,7 @@
       drag = true; left0 = el.offsetLeft; w0 = el.offsetWidth; el.classList.add('lift'); strip.classList.add('sorting'); try { el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     };
     const move = (ev) => {
+      if (ev.buttons === 0) { up(); return; }
       const dx = ev.clientX - sx;
       if (!drag) { if (Math.abs(dx) < 6 && Math.abs(ev.clientY - sy) < 6) return; startDrag(); }
       const vx = ev.clientX - lastX; lastX = ev.clientX; rot = rot * 0.7 + Math.max(-8, Math.min(8, vx * 0.8)) * 0.3;
@@ -285,6 +286,7 @@
       return next.filter((c) => c.length);
     };
     const move = (ev) => {
+      if (ev.buttons === 0) { up(); return; }   // the button was let go outside the page: finish instead of staying stuck
       const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy, vx = ev.clientX - d.lastX; d.lastX = ev.clientX;
       d.rot = d.rot * 0.72 + Math.max(-9, Math.min(9, vx * 0.9)) * 0.28;
       const want = target(ev.clientX, ev.clientY);
@@ -309,6 +311,7 @@
     try { bar.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     bar.getAnimations().forEach((a) => a.cancel()); bar.classList.add('lift'); app.classList.add('dragging');
     const move = (ev) => {
+      if (ev.buttons === 0) { up(); return; }
       const dy = ev.clientY - d.sy, vy = ev.clientY - d.lastY; d.lastY = ev.clientY; d.rot = d.rot * 0.72 + Math.max(-3, Math.min(3, vy * 0.3)) * 0.28;
       const want = d.top0 + dy + d.h / 2 < app.clientHeight / 2 ? 'top' : 'bottom';
       if (want !== layout.tabs) { flip([shell], () => { layout.tabs = want; placeBar(); }, 560); navigator.vibrate && navigator.vibrate(8); }

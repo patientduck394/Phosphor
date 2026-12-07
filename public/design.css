@@ -368,3 +368,20 @@ input[type=search]:focus, input[placeholder^="Search" i]:focus, input[placeholde
 .sp-visualizer .sp-fx .v { bottom: 0; width: 1.6%; height: 64%; border-radius: 3px 3px 0 0; transform-origin: 50% 100%; transform: scaleY(.12); background: linear-gradient(to top, color-mix(in srgb, var(--sp) 85%, transparent), color-mix(in srgb, var(--sp) 22%, transparent)); animation: sp-eq var(--d, .5s) ease-in-out infinite alternate; }
 @keyframes sp-eq { 0% { transform: scaleY(.1); } 35% { transform: scaleY(calc(var(--top, .8) * .55)); } 100% { transform: scaleY(var(--top, .8)); } }
 @media (prefers-reduced-motion: reduce) { .sp-visualizer .sp-fx .v { animation: none; transform: scaleY(.35); } }
+
+/* forum and gallery: posts with unread messages are marked, and the channel row shows the count */
+.fp.unread, .gp.unread { box-shadow: inset 3px 0 0 var(--accent); } .fp.unread .fp-title, .gp.unread .gp-title { font-weight: 800; }
+.gp { position: relative; }
+.p-new { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; background: var(--accent); color: var(--accent-t); vertical-align: middle; }
+.gp > .p-new { position: absolute; top: 8px; left: 8px; z-index: 2; margin: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+
+/* server folders (folders.js) */
+.si.folder { position: relative; border-radius: 16px; background: color-mix(in srgb, var(--fc, var(--accent)) 24%, var(--bg3)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fc, var(--accent)) 55%, transparent); padding: 0; overflow: visible; }
+.si.folder > svg { width: 24px; height: 24px; color: var(--fc, var(--accent)); }
+.fl-grid { width: 100%; height: 100%; padding: 7px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; border-radius: inherit; overflow: hidden; }
+.fl-grid > * { min-width: 0; min-height: 0; border-radius: 6px; background: rgba(255, 255, 255, .1); display: grid; place-items: center; font-size: 9px; font-weight: 800; overflow: hidden; object-fit: cover; width: 100%; height: 100%; }
+.fl { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.fl.open { border-radius: 22px; padding: 4px 0 6px; background: color-mix(in srgb, var(--fc) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc) 40%, transparent); }
+.fl-kids { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; animation: flIn .22s cubic-bezier(.2, 1.2, .3, 1); } @keyframes flIn { from { opacity: 0; transform: translateY(-8px) scale(.9); } }
+.si.fl-over, .fl-over { box-shadow: 0 0 0 3px var(--accent), 0 0 18px rgba(var(--accent-rgb), .5) !important; transform: scale(1.08); } .si.fl-drag { opacity: .45; }
+.fl-sw { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; } .fl-c { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); } .fl-c.on { border-color: var(--text); transform: scale(1.12); }
