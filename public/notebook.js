@@ -117,5 +117,6 @@
   const watch = () => { if (mo) return; mo = new MutationObserver(() => { if (pend) return; pend = requestAnimationFrame(() => { pend = 0; stamp(); }); }); mo.observe(document.body, { childList: true, subtree: true }); stamp(); };
   const start = () => { build(); watch(); if (N.open) { N.loaded ? draw() : load(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.PHN = { toggle, sync, load, add };
+  const ensure = () => (N.loaded ? Promise.resolve() : load());
+  window.PHN = { toggle, sync, load, add, ensure, notes: () => N.notes };
 })();

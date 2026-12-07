@@ -159,6 +159,7 @@
   // a click on a tab opens it; dragging a tab sideways moves it among the others
   function tabPointer(e, el, id) {
     if (arranging || e.button !== 0 || e.target.closest('.pt-x')) return;
+    activate(id);   // the tab lights up and plays its pop animation the moment you press it, not when you let go (dragging it still works from here)
     const sx = e.clientX, sy = e.clientY; let drag = false, vis = null, lastX = sx, rot = 0, left0 = 0, w0 = 0;
     const startDrag = () => {
       drag = true; left0 = el.offsetLeft; w0 = el.offsetWidth; el.classList.add('lift'); strip.classList.add('sorting'); try { el.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
@@ -179,7 +180,7 @@
     };
     const up = () => {
       el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
-      if (!drag) { activate(id); return; }
+      if (!drag) return;
       const from = el.style.transform || 'none'; el.style.transform = '';
       if (!reduce()) el.animate([{ transform: from }, { transform: 'none' }], { duration: 520, easing: SPRING });
       el.classList.remove('lift'); strip.classList.remove('sorting');

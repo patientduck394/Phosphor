@@ -3,7 +3,51 @@
 (() => {
   'use strict';
   const RECENT = 'phosphor_recall_recent_v1';
-  const GROUPS = ['All', 'Core syntax', 'Styles', 'Chips', 'Aero chips', 'Rim chips', 'Gel styles', 'Mark chips', 'Highlights', 'Wobble and jelly', 'Dark chips', 'Effects', 'Style packs', 'Poolside', 'Unique', 'Tags'];
+  // quick things to drop in (the same list Writeout has under Ctrl+J > Snippets)
+  const SNIPPETS = (() => {
+      const D = () => new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const out = [];
+      const add = (cat, name, syn, extra) => out.push(Object.assign({ cat, name, syn }, extra || {}));
+      // dates and times are worked out when you insert them
+      const dyn = (cat, name, fn) => add(cat, name, fn(), { dyn: fn });
+      dyn('Dates and time', "Today's date", () => D().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
+      dyn('Dates and time', 'Short date', () => D().toLocaleDateString());
+      dyn('Dates and time', 'Date as 2026-12-31', () => D().getFullYear() + '-' + pad(D().getMonth() + 1) + '-' + pad(D().getDate()));
+      dyn('Dates and time', 'Time now', () => D().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }));
+      dyn('Dates and time', 'Date and time', () => D().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
+      dyn('Dates and time', 'Weekday', () => D().toLocaleDateString(undefined, { weekday: 'long' }));
+      dyn('Dates and time', 'Month and year', () => D().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
+      dyn('Dates and time', 'Tomorrow', () => new Date(Date.now() + 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }));
+      dyn('Dates and time', 'Next week', () => new Date(Date.now() + 7 * 864e5).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }));
+      // little labels written as chips
+      [['TODO', 'O'], ['NOTE', 'B'], ['IDEA', 'Y'], ['WARNING', 'R'], ['DONE', 'G'], ['IMPORTANT', 'PR'], ['FIXME', 'R'], ['DRAFT', 'SL'], ['NEW', 'C'], ['BETA', 'PK'], ['FYI', 'T'], ['REVIEW', 'GL'], ['BLOCKED', 'R'], ['IN PROGRESS', 'O'], ['LATER', 'FG']].forEach(([w, c]) => add('Labels', w + ' label', '#' + c + '#' + w + '#'));
+      // starters
+      add('Templates', 'Action item', '- [ ] Name: what needs doing (due Friday)', { ph: 'what needs doing' });
+      add('Templates', 'Meeting line', '**Meeting:** Title · Date · Who is there', { ph: 'Title' });
+      add('Templates', 'Pros and cons', '**Pros:** this is good · **Cons:** this is not', { ph: 'this is good' });
+      add('Templates', 'Decision', '**Decision:** what we chose, because why', { ph: 'what we chose' });
+      add('Templates', 'Question and answer', '**Q:** the question · **A:** the answer', { ph: 'the question' });
+      add('Templates', 'Quote with author', '> "A quote goes here" — Author', { ph: 'A quote goes here' });
+      add('Templates', 'Link', '[link words](https://example.com)', { ph: 'link words' });
+      add('Templates', 'Picture', '![what the picture shows](https://example.com/picture.png)', { ph: 'what the picture shows' });
+      add('Templates', 'Email link', '[Write to me](mailto:name@example.com)', { ph: 'Write to me' });
+      add('Templates', 'Signature', '— Your name', { ph: 'Your name' });
+      add('Templates', 'Rating with stars', '★★★★☆ four out of five');
+      add('Templates', 'Progress bar', '▰▰▰▰▱▱ 66%');
+      add('Templates', 'Lorem ipsum', 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.');
+      add('Templates', 'Placeholder name', 'Alex Morgan');
+      add('Templates', 'Zero width break', '​');
+      // symbols
+      const sym = (cat, list) => list.split(' ').forEach((s) => add(cat, s + ' symbol', s));
+      sym('Arrows', '→ ← ↑ ↓ ↔ ⇒ ⇐ ⇔ ➜ ↩ ↪ ⟶ ⟵ ↗ ↘');
+      sym('Symbols', '✓ ✔ ✗ ✘ ★ ☆ ♥ ♡ • ◦ … — – © ® ™ § ¶ † ‡ № ✦ ✧ ❖ ☀ ☾ ☁ ✿');
+      sym('Math', '± × ÷ ≈ ≠ ≤ ≥ ∞ π √ ∑ ∆ µ ° ² ³ ½ ¼ ¾ ‰ ∈ ∩ ∪ ⊂ ∀ ∃ ¬ ∴');
+      sym('Money', '€ £ ¥ ¢ ₹ ₩ ₽ ฿ ₿ ¤');
+      sym('Emoji', '😀 😂 🙂 😍 😎 🤔 😢 😡 👍 👎 👏 🙌 🎉 ❤️ 💔 ✅ ❌ ⚠️ 💡 🔥 ⭐ 🚀 📌 📎 📝 📅 🔒 🔑 ☕ 🍕 🎵 🌈');
+      return out;
+  })();
+  const GROUPS = ['All', 'Core syntax', 'Styles', 'Chips', 'Aero chips', 'Rim chips', 'Gel styles', 'Mark chips', 'Highlights', 'Wobble and jelly', 'Dark chips', 'Effects', 'Style packs', 'Poolside', 'Unique', 'Snippets', 'Notebook', 'Tags'];
   // the category tabs look at the style's category name; the others look at where the entry comes from
   const CATS = { 'Chips': /chip/i, 'Aero chips': /aero/i, 'Rim chips': /^rim/i, 'Gel styles': /^gel|\bgel\b/i, 'Mark chips': /mark/i, 'Highlights': /highlight|marker|select|underline|strike|^gel box|bracket|accent|halo|spotlight/i, 'Wobble and jelly': /wobble|jelly/i, 'Dark chips': /^dark|^midnight/i, 'Effects': /effect|neon|glow/i, 'Style packs': /pack/i };
   const PAGE = 30;
@@ -39,6 +83,7 @@
     d.ps.forEach(([n, c, syn]) => add('Poolside', n, d.cats[c], syn, {}));
     d.us.forEach(([n, c, syn]) => add('Unique', n, d.cats[c], syn, {}));
     d.dc.forEach(([n, c, syn, o, cl, ph, sample]) => add('Tags', n, d.cats[c], syn, { open: o, close: cl, ph, sample }));
+    SNIPPETS.forEach((c) => out.push({ src: 'Snippets', name: c.name, cat: c.cat, syn: c.syn, hay: lower(c.name + ' ' + c.cat + ' snippet ' + c.syn), sample: c.syn.length > 80 ? c.syn.slice(0, 80) + '…' : c.syn, ph: c.ph || null, dyn: c.dyn || null }));
     index = out;
     return out;
   }
@@ -57,6 +102,10 @@
   const remember = (syn) => { try { localStorage.setItem(RECENT, JSON.stringify([syn].concat(recent().filter((x) => x !== syn)).slice(0, 12))); } catch (e) {} };
   // what goes around the placeholder word: { pre, inner, post }; inner is null when the entry has no placeholder
   function parts(e, chosen) {
+    if (e.dyn) return { pre: e.dyn(), inner: null, post: '' };
+    if (e.src === 'Notebook') return { pre: e.full, inner: null, post: '' };
+    if (e.ph && e.src === 'Snippets' && e.syn.indexOf(e.ph) >= 0) { const q = e.syn.indexOf(e.ph); return { pre: e.syn.slice(0, q), inner: chosen || e.ph, post: e.syn.slice(q + e.ph.length) }; }
+    if (e.src === 'Snippets') return { pre: e.syn, inner: null, post: '' };
     if (e.ph && e.syn.indexOf(e.ph) >= 0) { const q = e.syn.indexOf(e.ph); return { pre: e.syn.slice(0, q), inner: chosen || e.ph, post: e.syn.slice(q + e.ph.length) }; }
     if (e.open != null && e.close != null) return { pre: e.open, inner: chosen || 'Text', post: e.close };
     const i = e.syn.indexOf('Text') >= 0 ? e.syn.indexOf('Text') : e.syn.indexOf('text');
@@ -88,6 +137,12 @@
     } catch (x) { box.textContent = sampleOf(e); }
   }
 
+  // your Notebook notes can be dropped into a message too
+  const noteEntries = () => ((window.PHN && window.PHN.notes && window.PHN.notes()) || []).filter((n) => n.body.trim()).map((n) => {
+    const first = n.body.trim().split('\n')[0].replace(/[*_~`#|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Note';
+    const name = first.length > 42 ? first.slice(0, 41) + '…' : first;
+    return { src: 'Notebook', name, cat: 'Notebook', syn: n.body.length > 90 ? n.body.slice(0, 89).replace(/\n/g, ' ') + '…' : n.body.replace(/\n/g, ' '), full: n.body, sample: n.body.length > 220 ? n.body.slice(0, 220) + '…' : n.body, hay: lower(n.body + ' notebook note') };
+  });
   async function openRecall() {
     if (open) { open.input.focus(); open.input.select(); return; }
     const active = document.activeElement;
@@ -105,12 +160,12 @@
     open = { input };
     const pick = (e, copyOnly) => {
       remember(e.syn);
-      if (copyOnly) { navigator.clipboard.writeText(e.syn).then(() => window.PH && window.PH.toast ? 0 : 0).catch(() => {}); const b = bg.querySelector('.rcl-item.sel .rcl-copy'); if (b) b.textContent = 'Copied!'; return; }
+      if (copyOnly) { navigator.clipboard.writeText(e.dyn ? e.dyn() : e.full || e.syn).then(() => window.PH && window.PH.toast ? 0 : 0).catch(() => {}); const b = bg.querySelector('.rcl-item.sel .rcl-copy'); if (b) b.textContent = 'Copied!'; return; }
       close();
       insert(e, target);
     };
     function draw() {
-      const all = index || [];
+      const all = (index || []).concat(noteEntries());
       const q = input.value.trim(), ql = lower(q), tokens = ql.split(/\s+/).filter(Boolean);
       const inGroup = (e) => group === 'All' || (CATS[group] ? CATS[group].test(e.cat || '') : e.src === group);
       if (!q) {
@@ -132,7 +187,7 @@
           el('div', { class: 'rcl-info' }, el('div', { class: 'rcl-name', text: e.name }), el('div', { class: 'rcl-cat', text: e.cat }), el('code', { class: 'rcl-syn', text: e.syn })),
           el('div', { class: 'rcl-acts' },
             el('button', { class: 'btn sm primary rcl-add', type: 'button', text: 'Add', onclick: (ev) => { ev.stopPropagation(); pick(e); } }),
-            el('button', { class: 'btn sm rcl-copy', type: 'button', text: 'Copy', onclick: (ev) => { ev.stopPropagation(); sel = i; navigator.clipboard.writeText(e.syn).catch(() => {}); remember(e.syn); ev.currentTarget.textContent = 'Copied!'; } })));
+            el('button', { class: 'btn sm rcl-copy', type: 'button', text: 'Copy', onclick: (ev) => { ev.stopPropagation(); sel = i; navigator.clipboard.writeText(e.dyn ? e.dyn() : e.full || e.syn).catch(() => {}); remember(e.syn); ev.currentTarget.textContent = 'Copied!'; } })));
         list.append(row);
         preview(pv, e);
       });
@@ -160,7 +215,7 @@
     input.addEventListener('input', () => { shown = PAGE; sel = 0; draw(); });
     drawTabs();
     input.focus();
-    try { build(await loadData()); } catch (e) { list.textContent = ''; list.append(el('div', { class: 'rcl-empty', text: e.message })); return; }
+    try { if (window.PHN && window.PHN.ensure) await window.PHN.ensure(); build(await loadData()); } catch (e) { list.textContent = ''; list.append(el('div', { class: 'rcl-empty', text: e.message })); return; }
     if (open) draw();
   }
 
