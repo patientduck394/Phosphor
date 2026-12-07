@@ -80,8 +80,11 @@
     r_plane: 'send', r_screen: 'monitor', r_shield: 'shield', r_sndbd: 'speaker', r_splash: 'droplets', r_sticker: 'sticker', r_sticky: 'sticky-note', r_tag: 'tag', r_vol: 'volume-2', r_volume: 'volume-2', r_mic: 'mic', r_headphones: 'headphones', r_phone: 'phone', r_bell: 'bell', r_megaphone: 'megaphone',
     r_copy: 'copy', r_link: 'link', r_speaker: 'speaker', r_chevup: 'arrow-up', r_media: 'film', r_update: 'refresh-cw', r_transfer: 'share', r_create: 'plus', r_recall: 'search', r_name: 'user', r_id: 'hash', r_st: 'circle' };
   const VOFF = { r_micOff: 'mic', r_phoneOff: 'phone', r_volumeOff: 'volume-2', r_volx: 'volume-2', r_bellOff: 'bell', r_videoOff: 'video' };
+  // Vadivam has no smiley face, so this one is drawn in the same style (round, 1.6 stroke): used for the emoji buttons
+  const VOWN = { smile: '<circle cx="12" cy="12" r="9"/><path d="M8.4 14.2c.9 1.4 2.1 2.1 3.6 2.1s2.7-.7 3.6-2.1"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/>' };
   const vicon = (n) => {
     const all = window.PHV_ALL || {};
+    if (VOWN[n]) return VOWN[n];
     if (VOFF[n] && all[VOFF[n]]) return all[VOFF[n]] + '<path d="M4 4l16 16"/>';
     if (VMAP[n] && all[VMAP[n]]) return all[VMAP[n]];
     return all[n] || (window.PHV || {})[n] || '';

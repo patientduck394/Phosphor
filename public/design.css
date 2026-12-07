@@ -392,19 +392,17 @@ input[type=search]:focus, input[placeholder^="Search" i]:focus, input[placeholde
 a.btn, a.btn:hover, a.btn.pri, a.btn.pri:hover { text-decoration: none; }
 a.btn.pri, a.btn.pri:hover { color: var(--accent-t) !important; }   /* the link color rules used to win over the button's own text color */
 
-/* two colors, used on purpose: the ACCENT fills the main buttons and switches, the HIGHLIGHT (the second color you pick in a custom theme) draws outlines, focus, hover, links and "you are here" marks */
-:focus-visible { outline: 2px solid var(--cy) !important; outline-offset: 2px; }
-input:focus, textarea:focus, select:focus { border-color: var(--cy) !important; box-shadow: 0 0 0 3px rgba(var(--cy-rgb), .22) !important; }
-.btn:hover, .ib:hover { box-shadow: inset 0 0 0 1.5px rgba(var(--cy-rgb), .7); }
-.btn.pri:hover { background: var(--accent); filter: brightness(1.08); box-shadow: 0 0 0 2px rgba(var(--cy-rgb), .65), 0 0 16px rgba(var(--cy-rgb), .3); }
-a { color: var(--cy); } .credit a, .m a, .tx a { color: var(--cy); text-decoration-color: color-mix(in srgb, var(--cy) 50%, transparent); }
-.ch.on, .ch.on:hover { box-shadow: inset 3px 0 0 var(--cy); }
-.si.on::before, .si.on .pill { background: var(--cy); }
-.ptab.on { border-color: rgba(var(--cy-rgb), .75); background: linear-gradient(180deg, rgba(var(--cy-rgb), .22), rgba(var(--cy-rgb), .07)); box-shadow: inset 0 -2px 0 var(--cy); }
-@keyframes pt-pop { 0% { box-shadow: inset 0 0 18px 4px rgba(var(--cy-rgb), .9), inset 0 -2px 0 rgba(var(--cy-rgb), 0); } 55% { box-shadow: inset 0 -6px 12px -2px rgba(var(--cy-rgb), .75), inset 0 -2px 0 var(--cy); } 100% { box-shadow: inset 0 -2px 0 var(--cy); } }
-::selection { background: rgba(var(--cy-rgb), .35); }
-.fp.unread, .gp.unread { box-shadow: inset 3px 0 0 var(--cy); }
-.nbk-btn.on { color: var(--cy); background: rgba(var(--cy-rgb), .16); }
-.sb-head:hover, .cat:hover { color: var(--cy); }
+/* the old color system is back: the ACCENT is the main color everywhere. The HIGHLIGHT (the second color of a custom theme) is only used for the sub-buttons, the quieter buttons that sit beside the main ones */
+.btn:not(.pri):not(.dng):not(.cy) { background: rgba(var(--cy-rgb), .13); border: 1px solid rgba(var(--cy-rgb), .42); color: color-mix(in srgb, var(--cy) 62%, var(--text)); }
+.btn:not(.pri):not(.dng):not(.cy):hover { background: rgba(var(--cy-rgb), .24); border-color: rgba(var(--cy-rgb), .7); box-shadow: none; }
+.btn.sm:not(.pri):not(.dng):not(.cy) { font-weight: 700; }
+/* text boxes follow the theme too (they were a flat grey): a little of the accent in the theme's panel color */
+input[type=text], input[type=password], input[type=number], input[type=email], input[type=url], input:not([type]):not(#cin), textarea:not(#cin):not(.nbk-ta) {
+  background: color-mix(in srgb, var(--panel) 74%, var(--accent) 10%) !important; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line)) !important; color: var(--text) !important; }
+input:focus, textarea:not(#cin):focus { background: color-mix(in srgb, var(--panel) 68%, var(--accent) 15%) !important; }
+/* keyboard focus rings sit right on the button (an offset ring looked like a stray highlight) */
+:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 0 !important; }
+.si:focus-visible, .ib:focus-visible { outline-offset: -2px !important; }
+.si:focus:not(:focus-visible), .ib:focus:not(:focus-visible), .btn:focus:not(:focus-visible) { outline: 0 !important; }
 
 .sb-car svg, .wb-car svg { width: 14px; height: 14px; vertical-align: middle; }
