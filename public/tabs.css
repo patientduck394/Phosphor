@@ -100,3 +100,13 @@ html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-moti
 .rail[data-h="1"] .sep { width: 2px !important; height: 30px; }
 .rail[data-h="1"] .fl { flex-direction: row; flex-wrap: wrap; width: auto; justify-content: center; padding: 4px 6px; }
 .rail[data-h="1"] .fl-kids { flex-direction: row; flex-wrap: wrap; width: auto; }
+
+/* the tab bar as a column down the left or right edge (drag its empty part to a side) */
+#app[data-tabpos="left"], #app[data-tabpos="right"] { flex-direction: row; } #app.tabbed > .shell { min-width: 0; }
+.tabbar[data-pos="left"], .tabbar[data-pos="right"] { flex-direction: column; align-items: stretch; width: 210px; height: auto; padding: 10px; gap: 8px; border-bottom: 0; overflow-y: auto; }
+.tabbar[data-pos="left"] { border-right: 1px solid var(--line); } .tabbar[data-pos="right"] { border-left: 1px solid var(--line); }
+.tabbar[data-pos="left"] .tb-strip, .tabbar[data-pos="right"] .tb-strip { flex-direction: column; overflow-x: hidden; overflow-y: auto; flex: 0 1 auto; max-height: 100%; margin: 0; padding: 4px; }
+.tabbar[data-pos="left"] .ptab, .tabbar[data-pos="right"] .ptab { flex: none; max-width: none; width: 100%; }
+.tabbar[data-pos="left"] .tb-add, .tabbar[data-pos="right"] .tb-add { width: 100%; }
+.tabbar[data-pos="left"] .tb-sp, .tabbar[data-pos="right"] .tb-sp { flex: 1; min-height: 40px; }
+.tabbar[data-pos="left"] .tb-btn, .tabbar[data-pos="right"] .tb-btn { width: 100%; justify-content: center; }

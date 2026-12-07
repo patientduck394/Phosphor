@@ -29,7 +29,7 @@
     try {
       const l = JSON.parse(localStorage.getItem(lk()) || 'null');
       const okCols = (c) => Array.isArray(c) && c.every((x) => Array.isArray(x) && x.length) && c.flat().length === 4 && ORDER0.every((k) => c.flat().includes(k));
-      const tabsPos = l && l.tabs === 'bottom' ? 'bottom' : 'top';
+      const tabsPos = l && ['top', 'bottom', 'left', 'right'].includes(l.tabs) ? l.tabs : 'top';
       if (l && okCols(l.cols)) layout = { cols: l.cols.map((c) => c.slice()), tabs: tabsPos };
       else if (l && Array.isArray(l.order) && l.order.length === 4 && ORDER0.every((k) => l.order.includes(k))) layout = { cols: l.order.map((k) => [k]), tabs: tabsPos };
       else layout = { cols: COLS0(), tabs: 'top' };
@@ -247,8 +247,10 @@
   }
   function placeBar() {
     if (!app || !bar) return;
-    if (layout.tabs === 'bottom') { if (app.lastElementChild !== bar) app.append(bar); } else if (app.firstElementChild !== bar) app.prepend(bar);
-    bar.dataset.pos = layout.tabs;
+    // the tab bar can sit on any edge: along the top or bottom, or as a column down the left or right
+    const pos = layout.tabs, last = pos === 'bottom' || pos === 'right';
+    if (last) { if (app.lastElementChild !== bar) app.append(bar); } else if (app.firstElementChild !== bar) app.prepend(bar);
+    bar.dataset.pos = pos; app.dataset.tabpos = pos;
   }
   // moves things to new places and slides everything that changed position (FLIP) with a springy ease
   function flip(els, change, dur) {
@@ -310,20 +312,22 @@
   // dragging the tab bar up or down: it can sit above or below everything
   function startBarDrag(e) {
     e.preventDefault();
-    const d = { sy: e.clientY, top0: bar.offsetTop, h: bar.offsetHeight, lastY: e.clientY, rot: 0 };
+    const d = { sx: e.clientX, sy: e.clientY, top0: bar.offsetTop, left0: bar.offsetLeft, lastY: e.clientY, rot: 0 };
     try { bar.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     bar.getAnimations().forEach((a) => a.cancel()); bar.classList.add('lift'); app.classList.add('dragging');
     const move = (ev) => {
       if (ev.buttons === 0) { up(); return; }
-      const dy = ev.clientY - d.sy, vy = ev.clientY - d.lastY; d.lastY = ev.clientY; d.rot = d.rot * 0.72 + Math.max(-3, Math.min(3, vy * 0.3)) * 0.28;
-      const want = d.top0 + dy + d.h / 2 < app.clientHeight / 2 ? 'top' : 'bottom';
+      const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy, vy = ev.clientY - d.lastY; d.lastY = ev.clientY; d.rot = d.rot * 0.72 + Math.max(-3, Math.min(3, vy * 0.3)) * 0.28;
+      // which edge is the pointer closest to? the sides win near the left and right, otherwise the top half or the bottom half
+      const ar = app.getBoundingClientRect(), px = (ev.clientX - ar.left) / Math.max(1, ar.width), py = (ev.clientY - ar.top) / Math.max(1, ar.height);
+      const want = wide() ? (px < 0.16 ? 'left' : px > 0.84 ? 'right' : py < 0.5 ? 'top' : 'bottom') : (py < 0.5 ? 'top' : 'bottom');
       if (want !== layout.tabs) { flip([shell], () => { layout.tabs = want; placeBar(); }, 560); navigator.vibrate && navigator.vibrate(8); }
-      bar.style.transform = 'translateY(' + (d.top0 + dy - bar.offsetTop) + 'px) rotate(' + d.rot + 'deg) scale(1.012)';
+      bar.style.transform = 'translate(' + (d.left0 + dx - bar.offsetLeft) + 'px, ' + (d.top0 + dy - bar.offsetTop) + 'px) rotate(' + d.rot + 'deg) scale(1.012)';
     };
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       const from = bar.style.transform || 'none'; bar.style.transform = '';
-      if (!reduce()) bar.animate([{ transform: from }, { transform: 'translateY(0) scale(.99)', offset: .55 }, { transform: 'none' }], { duration: 640, easing: SOFT });
+      if (!reduce()) bar.animate([{ transform: from }, { transform: 'translate(0,0) scale(.99)', offset: .55 }, { transform: 'none' }], { duration: 640, easing: SOFT });
       bar.classList.remove('lift'); app.classList.remove('dragging'); ripple(bar); saveLayout(); placeGrips(); gripsLater();
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);   // on the window: moving the dragged element in the page drops pointer capture, so a fast drag used to stop
