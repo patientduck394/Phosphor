@@ -67,7 +67,7 @@
     if (loadingData) return loadingData;
     loadingData = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = '/recall-data.js?v=2';
+      s.src = '/recall-data.js?v=3';
       s.onload = () => (window.PHRECALL ? ok(window.PHRECALL) : no(new Error('no data')));
       s.onerror = () => { loadingData = null; no(new Error('Could not load the style list!')); };
       document.head.append(s);

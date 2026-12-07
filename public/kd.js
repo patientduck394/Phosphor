@@ -92,7 +92,7 @@
     loading = new Promise((ok, no) => {
       window.__KeydownNoAuto = true; // we draw things ourselves; do not let it scan the whole page
       const s = document.createElement('script');
-      s.src = 'https://radii-office.com/Keydown.js?v=20261207b'; // one shared copy for every Radii Office app (the ?v= number is raised whenever it changes, because the file is cached for a day)
+      s.src = 'https://radii-office.com/Keydown.js?v=20261207c'; // one shared copy for every Radii Office app (the ?v= number is raised whenever it changes, because the file is cached for a day)
       s.onload = () => (window.Keydown ? ok(window.Keydown) : no(new Error('Keydown did not start!')));
       s.onerror = () => {
         loading = null;

@@ -415,3 +415,13 @@ a.btn.src-btn, a.btn.src-btn:hover { color: color-mix(in srgb, var(--cy) 62%, va
 /* every text box: the placeholder takes the theme's colors (accent mixed into the text color) instead of a flat grey */
 input::placeholder, textarea::placeholder, [contenteditable][data-placeholder]:empty::before { color: color-mix(in srgb, var(--accent) 42%, color-mix(in srgb, var(--text) 60%, transparent)) !important; opacity: 1 !important; }
 input:focus::placeholder, textarea:focus::placeholder { color: color-mix(in srgb, var(--accent) 30%, color-mix(in srgb, var(--text) 45%, transparent)) !important; }
+
+/* the people list: a person's status sits under their name, a little quieter */
+.mem .mtx { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.22; }
+.mem .mst { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; color: var(--dim); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mem:hover .mst { opacity: .95; }
+
+/* menus (the + menu, right-click menus): a lighter text color */
+.menu button, .menu .men { color: color-mix(in srgb, var(--text) 74%, #ffffff); font-weight: 600; }
+.menu button:hover, .menu button:focus-visible, .men:hover { color: #ffffff !important; }
+.menu button.red, .menu .red { color: #ff8a82; }
