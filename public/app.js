@@ -183,7 +183,9 @@
   const topStyled = (serverId, userId) => memberRoles(serverId, userId).find((r) => r.color || r.style) || null;
   const topIcon = (serverId, userId) => (memberRoles(serverId, userId).find((r) => r.icon) || {}).icon || '';
   // gives an element the look of a role (any object with color and style); used by messages, the member list, mentions, profiles and the style editor
-  function styleName(el, role) {
+  // the color a person chose for their name in Settings (the starting orange does not count as chosen), used when no role gives the name a color or style
+  const ownColor = (c) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) && String(c).toLowerCase() !== '#ff9b3d' ? c : '');
+  function styleName(el, role, own) {
     [...el.classList].filter((c) => /^rsx?(-|$)/.test(c)).forEach((c) => el.classList.remove(c));
     el.style.removeProperty('--fx1');
     el.style.removeProperty('--fx2');
@@ -193,7 +195,7 @@
     el.style.removeProperty('--rs-c');
     el.style.removeProperty('--rs-glow');
     el.style.color = '';
-    if (!role) return el;
+    if (!role || (!role.style && !role.color)) { if (ownColor(own)) el.style.color = own; return el; }
     const st = role.style;
     if (!st) {
       if (role.color) el.style.color = role.color;
@@ -1481,7 +1483,7 @@
     }
     const color = sid ? roleColor(sid, m.author.id) : '';
     const body = h('div', { class: 'body' });
-    if (first) body.append(h('div', { class: 'hd' }, styleName(h('b', { text: nameOf(m.author, sid), onclick: (e) => window.PHS.profile(m.author.id, e.currentTarget, sid) }), sid ? topStyled(sid, m.author.id) : null), sid ? roleIconEl(topIcon(sid, m.author.id)) : null, m.author.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null, h('time', { text: dateStr(m.created), title: new Date(m.created).toLocaleString() }), m.pinned ? h('span', { class: 'muted pinmark', title: 'Pinned' }, ico('pin')) : null));
+    if (first) body.append(h('div', { class: 'hd' }, styleName(h('b', { text: nameOf(m.author, sid), onclick: (e) => window.PHS.profile(m.author.id, e.currentTarget, sid) }), sid ? topStyled(sid, m.author.id) : null, m.author.color), sid ? roleIconEl(topIcon(sid, m.author.id)) : null, m.author.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null, h('time', { text: dateStr(m.created), title: new Date(m.created).toLocaleString() }), m.pinned ? h('span', { class: 'muted pinmark', title: 'Pinned' }, ico('pin')) : null));
     const tx = h('div', { class: 'tx' });
     if (S.edit === m.id) body.append(editBox(m));
     else {
@@ -2286,7 +2288,7 @@
       el.append(h('div', { class: 'cat', text: 'In this conversation — ' + f.ch.members.length }));
       for (const u of f.ch.members) {
         const st = u.id === S.me.id ? S.status[u.id] || 'online' : S.status[u.id] || 'offline';
-        el.append(h('button', { class: 'mem' + (st === 'offline' ? ' off' : ''), onclick: (e) => window.PHS.profile(u.id, e.currentTarget, null), oncontextmenu: (e) => { e.preventDefault(); menu([{ label: 'Profile', run: () => window.PHS.profile(u.id, e.target.closest('.mem') || e.target, null) }, { label: 'Add ' + (u.display || u.username) + ' to Favorites…', run: () => window.PHF && window.PHF.pick({ clientX: e.clientX, clientY: e.clientY }, 'user', u.id) }], null, { x: e.clientX, y: e.clientY }); } }, avatar(u, 'sm', st), h('span', { class: 'mtx' }, h('span', { class: 'nm', text: u.display || u.username }), u.status_text ? h('small', { class: 'mst' }, richText(u.status_text)) : null), u.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null));
+        el.append(h('button', { class: 'mem' + (st === 'offline' ? ' off' : ''), onclick: (e) => window.PHS.profile(u.id, e.currentTarget, null), oncontextmenu: (e) => { e.preventDefault(); menu([{ label: 'Profile', run: () => window.PHS.profile(u.id, e.target.closest('.mem') || e.target, null) }, { label: 'Add ' + (u.display || u.username) + ' to Favorites…', run: () => window.PHF && window.PHF.pick({ clientX: e.clientX, clientY: e.clientY }, 'user', u.id) }], null, { x: e.clientX, y: e.clientY }); } }, avatar(u, 'sm', st), h('span', { class: 'mtx' }, styleName(h('span', { class: 'nm', text: u.display || u.username }), null, u.color), u.status_text ? h('small', { class: 'mst' }, richText(u.status_text)) : null), u.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null));
       }
       return;
     }
@@ -2307,7 +2309,7 @@
     if (off.length) groups.push(['Offline — ' + off.length, off]);
     for (const [title, ms] of groups) {
       el.append(h('div', { class: 'cat', text: title }));
-      for (const m of ms) el.append(h('button', { class: 'mem' + (m.status === 'offline' ? ' off' : ''), onclick: (e) => window.PHS.profile(m.id, e.currentTarget, s.id), oncontextmenu: (e) => { e.preventDefault(); if (myPerm(s, P.MANAGE_ROLES)) window.PHS.memberMenu(s, m, e); else menu([{ label: 'Profile', run: () => window.PHS.profile(m.id, e.target.closest('.mem') || e.target, s.id) }, { label: 'Add ' + (m.nick || m.display) + ' to Favorites…', run: () => window.PHF && window.PHF.pick({ clientX: e.clientX, clientY: e.clientY }, 'user', m.id) }], null, { x: e.clientX, y: e.clientY }); } }, avatar(m, 'sm', m.status), h('span', { class: 'mtx' }, styleName(h('span', { class: 'nm', text: m.nick || m.display }), topStyled(s.id, m.id)), m.status_text ? h('small', { class: 'mst' }, richText(m.status_text)) : null), roleIconEl(topIcon(s.id, m.id)), m.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null));
+      for (const m of ms) el.append(h('button', { class: 'mem' + (m.status === 'offline' ? ' off' : ''), onclick: (e) => window.PHS.profile(m.id, e.currentTarget, s.id), oncontextmenu: (e) => { e.preventDefault(); if (myPerm(s, P.MANAGE_ROLES)) window.PHS.memberMenu(s, m, e); else menu([{ label: 'Profile', run: () => window.PHS.profile(m.id, e.target.closest('.mem') || e.target, s.id) }, { label: 'Add ' + (m.nick || m.display) + ' to Favorites…', run: () => window.PHF && window.PHF.pick({ clientX: e.clientX, clientY: e.clientY }, 'user', m.id) }], null, { x: e.clientX, y: e.clientY }); } }, avatar(m, 'sm', m.status), h('span', { class: 'mtx' }, styleName(h('span', { class: 'nm', text: m.nick || m.display }), topStyled(s.id, m.id), m.color), m.status_text ? h('small', { class: 'mst' }, richText(m.status_text)) : null), roleIconEl(topIcon(s.id, m.id)), m.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null));
     }
   }
 

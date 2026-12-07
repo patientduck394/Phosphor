@@ -14,7 +14,7 @@
   // a tag is a colored pill: its color tints the pill and the text is lightened or darkened so it stays readable
   const lum = (hex) => { const n = parseInt(String(hex).slice(1), 16) || 0, r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
   const tagStyle = (color) => '--tc:' + color + ';--tcx:color-mix(in srgb, ' + color + ' 50%, var(--text, #fff))';
-  const tagChip = (t, extra) => h('span', Object.assign({ style: tagStyle(t.color), title: t.name + (t.filter_only ? ' (filter only: shown only when you filter by this tag)' : '') }, extra || {}, { class: ((extra && extra.class) || 'ptag') + (t.filter_only ? ' fo' : '') }), h('i', { class: 'ptag-dot' }), t.name, t.filter_only ? ico('eye') : null);
+  const tagChip = (t, extra) => h('span', Object.assign({ style: tagStyle(t.color), title: t.name + (t.filter_only ? ' (filter only: shown only when you filter by this tag)' : '') }, extra || {}, { class: ((extra && extra.class) || 'ptag') + (t.filter_only ? ' fo' : '') }), h('i', { class: 'ptag-dot' }), t.name);
   const canTag = (p) => state.tags.tags.length > 0 && (state.tags.mod || (!state.tags.mod_only && p.author.id === S.me.id));
   const SUGGESTED = [['Fixed', '#22c55e'], ['In progress', '#eab308'], ['Bug', '#ef4444'], ['Idea', '#3b82f6'], ['Planned', '#a855f7'], ['Question', '#f97316']];
   const SWATCHES = ['#22c55e', '#eab308', '#ef4444', '#3b82f6', '#a855f7', '#f97316', '#ec4899', '#14b8a6', '#94a3b8'];

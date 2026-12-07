@@ -393,9 +393,9 @@ a.btn, a.btn:hover, a.btn.pri, a.btn.pri:hover { text-decoration: none; }
 a.btn.pri, a.btn.pri:hover { color: var(--accent-t) !important; }   /* the link color rules used to win over the button's own text color */
 
 /* the old color system is back: the ACCENT is the main color everywhere. The HIGHLIGHT (the second color of a custom theme) is only used for the sub-buttons, the quieter buttons that sit beside the main ones */
-.btn:not(.pri):not(.dng):not(.cy) { background: rgba(var(--cy-rgb), .13); border: 1px solid rgba(var(--cy-rgb), .42); color: color-mix(in srgb, var(--cy) 62%, var(--text)); }
-.btn:not(.pri):not(.dng):not(.cy):hover { background: rgba(var(--cy-rgb), .24); border-color: rgba(var(--cy-rgb), .7); box-shadow: none; }
-.btn.sm:not(.pri):not(.dng):not(.cy) { font-weight: 700; }
+.btn:not(.pri):not(.dng):not(.cy):not(.ptag) { background: rgba(var(--cy-rgb), .13); border: 1px solid rgba(var(--cy-rgb), .42); color: color-mix(in srgb, var(--cy) 62%, var(--text)); }
+.btn:not(.pri):not(.dng):not(.cy):not(.ptag):hover { background: rgba(var(--cy-rgb), .24); border-color: rgba(var(--cy-rgb), .7); box-shadow: none; }
+.btn.sm:not(.pri):not(.dng):not(.cy):not(.ptag) { font-weight: 700; }
 /* text boxes follow the theme too (they were a flat grey): a little of the accent in the theme's panel color */
 input[type=text], input[type=password], input[type=number], input[type=email], input[type=url], input:not([type]):not(#cin), textarea:not(#cin):not(.nbk-ta) {
   background: color-mix(in srgb, var(--panel) 74%, var(--accent) 10%) !important; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line)) !important; color: var(--text) !important; }
@@ -442,3 +442,18 @@ input:focus::placeholder, textarea:focus::placeholder { color: color-mix(in srgb
 
 /* hovering a main button keeps the theme's accent, whatever the built-in Poolside rules say */
 .btn.pri:hover, [data-theme=poolside] .btn.pri:hover, html[data-design=clean] .btn.pri:hover { background: color-mix(in srgb, var(--accent) 88%, #ffffff) !important; border-color: var(--accent) !important; color: var(--accent-t) !important; }
+
+/* whiteboard emoji: the tool buttons float above the emoji (bigger, with an invisible bridge so they stay while you move the pointer up to them) */
+.wbi-emoji .wbi-tools { top: auto !important; bottom: calc(100% + 8px); right: 50% !important; transform: translateX(50%) scale(var(--iz, 1)) !important; transform-origin: bottom center; padding: 3px; gap: 4px; }
+html body .wbi-emoji .wbi-tools .wbi-b { width: 34px; height: 34px; }
+.wbi-emoji .wbi-tools .wbi-b svg { width: 18px; height: 18px; }
+.wbi-emoji::before { content: ''; position: absolute; left: -14px; right: -14px; bottom: 100%; height: 56px; }
+.wbi-emoji:hover .wbi-tools, .wbi-emoji.sel .wbi-tools, .wbi-emoji .wbi-tools:hover { opacity: 1 !important; pointer-events: auto !important; }
+
+/* tags keep their OWN color (the sub-button color used to take over the clickable ones) */
+.ptag, .ptag.btn, .ptag.all { color: color-mix(in srgb, var(--tc, #22c55e) 80%, #ffffff) !important; }
+.ptag.all { color: var(--text) !important; }
+.ptag.btn { border: 1px solid color-mix(in srgb, var(--tc, #22c55e) 60%, transparent) !important; background: color-mix(in srgb, var(--tc, #22c55e) 20%, transparent) !important; }
+.ptag.btn:hover { background: color-mix(in srgb, var(--tc, #22c55e) 32%, transparent) !important; }
+.ptag.btn.on { background: color-mix(in srgb, var(--tc, #22c55e) 42%, transparent) !important; }
+.ptag.all.btn, .ptag.all { border-color: rgba(148, 163, 184, .45) !important; background: rgba(148, 163, 184, .16) !important; } .ptag.all.on { background: rgba(148, 163, 184, .4) !important; }

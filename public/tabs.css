@@ -110,3 +110,17 @@ html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-moti
 .tabbar[data-pos="left"] .tb-add, .tabbar[data-pos="right"] .tb-add { width: 100%; }
 .tabbar[data-pos="left"] .tb-sp, .tabbar[data-pos="right"] .tb-sp { flex: 1; min-height: 40px; }
 .tabbar[data-pos="left"] .tb-btn, .tabbar[data-pos="right"] .tb-btn { width: 100%; justify-content: center; }
+
+/* resize handles on panel edges */
+.prz { position: absolute; z-index: 30; touch-action: none; }
+.prz-v { width: 10px; cursor: col-resize; } .prz-h { height: 10px; cursor: row-resize; }
+.prz::after { content: ''; position: absolute; border-radius: 999px; background: var(--accent, #ff9b3d); opacity: 0; transition: opacity .15s ease, transform .15s ease; }
+.prz-v::after { left: 3px; right: 3px; top: 50%; height: 56px; transform: translateY(-50%) scaleY(.6); } .prz-h::after { top: 3px; bottom: 3px; left: 50%; width: 56px; transform: translateX(-50%) scaleX(.6); }
+.prz:hover::after, .prz:focus-visible::after, .prz.on::after { opacity: .85; transform: translateY(-50%) scaleY(1); } .prz-h:hover::after, .prz-h.on::after { transform: translateX(-50%) scaleX(1); }
+.prz:focus-visible { outline: 0; }
+.app.dragging .prz:not(.on) { pointer-events: none; }
+/* the server bar as a bar across the whole top or bottom of the screen */
+.rail[data-bar] { flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; justify-content: flex-start; width: auto !important; height: auto; padding: 8px 14px !important; gap: 8px; overflow-x: auto !important; overflow-y: hidden !important; }
+.rail[data-bar] .fl, .rail[data-bar] .fl-kids { flex-direction: row; flex-wrap: nowrap; width: auto; }
+.rail[data-bar] .sep { width: 2px !important; height: 30px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .prz::after { transition: none; } }

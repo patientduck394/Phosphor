@@ -147,9 +147,10 @@
   }
   function paint(el, s) {
     el._s = s;
+    // while you drag or resize an item its size and place belong to your hand: a repaint from the server (an echo of an earlier change, or someone else's edit) must not put the old size back
+    if (el._drag || el._resize) return;
     el.className = 'wbi wbi-' + s.kind + ' wc-' + s.color + (s.pinned ? ' pinned' : '') + (el.classList.contains('sel') ? ' sel' : '');
     place(el, s);
-    if (el._drag || el._resize) return;
     if (el.querySelector('textarea:focus')) return;
     el._edit = null;
     el.textContent = '';
@@ -265,6 +266,7 @@
       e.target.removeEventListener('pointermove', mv); e.target.removeEventListener('pointerup', up);
       el._resize = false; el.classList.remove('resizing');
       s.w = Math.round(nw); if (s.kind !== 'image' && s.kind !== 'drawing') s.h = Math.round(s.kind === 'emoji' ? nw : nh);
+      if (el._s && el._s !== s) { el._s.w = s.w; if (s.h) el._s.h = s.h; }   // a repaint that happened mid-resize holds a newer copy of the item: give it the new size too
       const body = { w: s.w }; if (s.kind !== 'image' && s.kind !== 'drawing') body.h = s.h;
       patch(s, body);
     };

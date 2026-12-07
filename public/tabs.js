@@ -15,7 +15,7 @@
   const reduce = () => document.documentElement.dataset.motion === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const COLS0 = () => ORDER0.map((k) => [k]);
-  let uid = 0, loaded = false, layout = { cols: COLS0(), tabs: 'top' }, tabs = { list: [], active: null };
+  let uid = 0, loaded = false, layout = { cols: COLS0(), tabs: 'top', railRow: '', w: {}, split: 0.5 }, tabs = { list: [], active: null };
   let app = null, shell = null, suppress = false, arranging = false, ro = null;
   const rid = () => Math.random().toString(36).slice(2, 9);
   const lk = () => 'ph_layout_' + uid, tk = () => 'ph_tabs_' + uid;
@@ -30,10 +30,10 @@
       const l = JSON.parse(localStorage.getItem(lk()) || 'null');
       const okCols = (c) => Array.isArray(c) && c.every((x) => Array.isArray(x) && x.length) && c.flat().length === 4 && ORDER0.every((k) => c.flat().includes(k));
       const tabsPos = l && ['top', 'bottom', 'left', 'right'].includes(l.tabs) ? l.tabs : 'top';
-      if (l && okCols(l.cols)) layout = { cols: l.cols.map((c) => c.slice()), tabs: tabsPos };
-      else if (l && Array.isArray(l.order) && l.order.length === 4 && ORDER0.every((k) => l.order.includes(k))) layout = { cols: l.order.map((k) => [k]), tabs: tabsPos };
-      else layout = { cols: COLS0(), tabs: 'top' };
-    } catch (e) { layout = { cols: COLS0(), tabs: 'top' }; }
+      if (l && okCols(l.cols)) layout = { cols: l.cols.map((c) => c.slice()), tabs: tabsPos, railRow: ['top', 'bottom'].includes(l.railRow) ? l.railRow : '', w: cleanW(l.w), split: l.split >= 0.2 && l.split <= 0.8 ? l.split : 0.5 };
+      else if (l && Array.isArray(l.order) && l.order.length === 4 && ORDER0.every((k) => l.order.includes(k))) layout = { cols: l.order.map((k) => [k]), tabs: tabsPos, railRow: '', w: {}, split: 0.5 };
+      else layout = { cols: COLS0(), tabs: 'top', railRow: '', w: {}, split: 0.5 };
+    } catch (e) { layout = { cols: COLS0(), tabs: 'top', railRow: '', w: {}, split: 0.5 }; }
     try {
       const t = JSON.parse(localStorage.getItem(tk()) || 'null');
       if (t && Array.isArray(t.list)) tabs = { list: t.list.filter((x) => x && x.id && x.loc && typeof x.loc.k === 'string').slice(0, MAX_TABS), active: t.active };
@@ -41,7 +41,8 @@
     } catch (e) { tabs = { list: [], active: null }; }
   }
   const flat = () => layout.cols.flat();
-  const saveLayout = () => { try { localStorage.setItem(lk(), JSON.stringify({ cols: layout.cols, order: flat(), tabs: layout.tabs })); } catch (e) { /* private mode */ } };
+  const cleanW = (w) => { const o = {}; if (w && typeof w === 'object') for (const k of ORDER0) if (Number.isFinite(w[k]) && w[k] >= 56 && w[k] <= 700) o[k] = Math.round(w[k]); return o; };
+  const saveLayout = () => { try { localStorage.setItem(lk(), JSON.stringify({ cols: layout.cols, order: flat(), tabs: layout.tabs, railRow: layout.railRow, w: layout.w, split: layout.split })); } catch (e) { /* private mode */ } };
   const saveTabs = () => { try { localStorage.setItem(tk(), JSON.stringify(tabs)); } catch (e) { /* private mode */ } };
 
   // ---------- tab places ----------
@@ -222,28 +223,88 @@
       g.style.top = (k === 'rail' ? r.bottom - ar.top - 17 : r.top - ar.top + 3) + 'px';
     }
   }
-  let gripT = 0; const gripsLater = () => { clearTimeout(gripT); gripT = setTimeout(placeGrips, 700); };
+  let gripT = 0; const gripsLater = () => { clearTimeout(gripT); gripT = setTimeout(() => { placeGrips(); buildResizers(); }, 700); };
   // the parts sit in COLUMNS (left to right), and a column can hold several parts stacked top to bottom: drag a part sideways to reorder the columns, or up and down to stack it
-  const colWidth = (c) => (c.includes('main') ? 'minmax(0, 1fr)' : c.includes('mem') ? 'auto' : Math.max(...c.map((k) => parseInt(WIDTH[k], 10) || 0)) + 'px');
+  const effCols = () => (wide() && layout.railRow ? layout.cols.map((c) => c.filter((k) => k !== 'rail')).filter((c) => c.length) : layout.cols);
+  // thin handles on the edges of the panels: drag one to make that panel wider or narrower, or (between two stacked panels) taller or shorter
+  let rzs = [];
+  function buildResizers() {
+    rzs.forEach((r) => r.remove()); rzs = [];
+    if (!app || !shell || !wide()) return;
+    const cols = effCols(), mi = cols.findIndex((c) => c.includes('main'));
+    cols.forEach((c, ci) => {
+      if (c.includes('main')) return;
+      const key = keyOfCol(c), el = part(shell, key); if (!el || !el.offsetWidth) return;
+      const r = h('div', { class: 'prz prz-v', title: 'Drag to change the width', 'aria-label': 'Change the width of ' + LABELS[key].toLowerCase(), role: 'separator', 'aria-orientation': 'vertical', tabindex: 0 });
+      r._side = ci < mi ? 1 : -1; r._key = key; r._el = el;
+      r.addEventListener('pointerdown', (e) => startResize(e, r));
+      r.addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); const dir = (e.key === 'ArrowRight' ? 1 : -1) * r._side; layout.w[key] = Math.max(56, Math.min(700, Math.round(el.offsetWidth + dir * 24))); placeParts(shell); saveLayout(); placeResizers(); placeGrips(); });
+      app.append(r); rzs.push(r);
+    });
+    const two = cols.find((c) => c.length === 2);
+    if (two && Math.max(...cols.map((c) => c.length)) === 2) {
+      const r = h('div', { class: 'prz prz-h', title: 'Drag to change the height', 'aria-label': 'Change the height of the stacked panels', role: 'separator', 'aria-orientation': 'horizontal' });
+      r._split = two;
+      r.addEventListener('pointerdown', (e) => startResize(e, r));
+      app.append(r); rzs.push(r);
+    }
+    placeResizers();
+  }
+  function placeResizers() {
+    if (!app) return;
+    const ar = app.getBoundingClientRect();
+    for (const r of rzs) {
+      if (r._split) {
+        const a = part(shell, r._split[0]), b = part(shell, r._split[1]); if (!a || !b) { r.style.display = 'none'; continue; }
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        r.style.display = ''; r.style.left = (ra.left - ar.left) + 'px'; r.style.width = ra.width + 'px'; r.style.top = ((ra.bottom + rb.top) / 2 - ar.top - 5) + 'px';
+      } else {
+        const rc = r._el.getBoundingClientRect(); if (!rc.width) { r.style.display = 'none'; continue; }
+        r.style.display = ''; r.style.top = (rc.top - ar.top) + 'px'; r.style.height = rc.height + 'px';
+        r.style.left = ((r._side === 1 ? rc.right : rc.left) - ar.left - 5) + 'px';
+      }
+    }
+  }
+  function startResize(e, r) {
+    if (e.button !== 0) return; e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY, w0 = r._el ? r._el.offsetWidth : 0, sp0 = layout.split;
+    const colsH = shell.getBoundingClientRect().height;
+    r.classList.add('on'); app.classList.add('dragging');
+    const move = (ev) => {
+      if (ev.buttons === 0) { up(); return; }
+      if (r._split) layout.split = Math.max(0.2, Math.min(0.8, sp0 + (ev.clientY - y0) / Math.max(1, colsH)));
+      else layout.w[r._key] = Math.max(56, Math.min(700, Math.round(w0 + (ev.clientX - x0) * r._side)));
+      placeParts(shell); placeResizers(); placeGrips();
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); r.classList.remove('on'); app.classList.remove('dragging'); saveLayout(); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+  const keyOfCol = (c) => c.find((k) => k !== 'rail') || c[0];
+  const colWidth = (c) => { const w = layout.w[keyOfCol(c)]; if (c.includes('main')) return 'minmax(0, 1fr)'; if (w) return w + 'px'; return c.includes('mem') ? 'auto' : Math.max(...c.map((k) => parseInt(WIDTH[k], 10) || 0)) + 'px'; };
   function placeParts(sh) {
-    const cols = layout.cols, mi = cols.findIndex((c) => c.includes('main')), R = Math.max(1, ...cols.map((c) => c.length));
+    // the server bar can also be a row across the whole top or bottom of the screen (layout.railRow); then it leaves the columns
+    const rr = wide() ? layout.railRow : '';
+    const cols = rr ? layout.cols.map((c) => c.filter((k) => k !== 'rail')).filter((c) => c.length) : layout.cols;
+    const mi = cols.findIndex((c) => c.includes('main')), R = Math.max(1, ...cols.map((c) => c.length)), off = rr === 'top' ? 1 : 0;
     if (!wide()) {
       sh.style.gridTemplateColumns = ''; sh.style.gridTemplateRows = '';
       for (const k of ORDER0) { const e = part(sh, k); if (e) { e.style.gridColumn = ''; e.style.gridRow = ''; e.classList.remove('after-main', 'before-main', 'stacked'); } }
     } else {
       sh.style.gridTemplateColumns = cols.map(colWidth).join(' ');
-      sh.style.gridTemplateRows = 'repeat(' + R + ', minmax(0, 1fr))';
+      const body = R === 2 ? layout.split + 'fr ' + (1 - layout.split) + 'fr' : 'repeat(' + R + ', minmax(0, 1fr))';
+      sh.style.gridTemplateRows = (rr === 'top' ? 'auto ' : '') + body + (rr === 'bottom' ? ' auto' : '');
       cols.forEach((c, i) => c.forEach((k, j) => {
         const e = part(sh, k); if (!e) return;
         e.style.gridColumn = String(i + 1);
-        e.style.gridRow = (j + 1) + (j === c.length - 1 && R - c.length > 0 ? ' / span ' + (R - j) : '');   // the last one of a short column takes the rows that are left
+        e.style.gridRow = (j + 1 + off) + (j === c.length - 1 && R - c.length > 0 ? ' / span ' + (R - j) : '');   // the last one of a short column takes the rows that are left
         e.classList.toggle('after-main', i > mi); e.classList.toggle('before-main', i < mi); e.classList.toggle('stacked', j > 0);
       }));
+      const rl = part(sh, 'rail'); if (rl && rr) { rl.style.gridColumn = '1 / -1'; rl.style.gridRow = rr === 'top' ? '1' : String(R + 1); rl.classList.remove('after-main', 'before-main', 'stacked'); }
     }
     for (const k of ORDER0) { const e = part(sh, k); if (e) { e.classList.add('blk'); e.dataset.b = k; e.dataset.label = LABELS[k]; } }
-    // the server bar lays its icons out in a ROW (that wraps) as soon as it shares a column with another panel, so stacking it gives a horizontal strip instead of a thin vertical one
-    const rail = part(sh, 'rail'), rc = cols.find((c) => c.includes('rail'));
-    if (rail) rail.dataset.h = wide() && rc && rc.length > 1 ? '1' : '';
+    // the server bar lays its icons out in a ROW as soon as it shares a column with another panel or sits across the top or bottom
+    const rail = part(sh, 'rail'), rc = layout.cols.find((c) => c.includes('rail'));
+    if (rail) { rail.dataset.h = wide() && (rr || (rc && rc.length > 1)) ? '1' : ''; rail.dataset.bar = rr || ''; }
   }
   function placeBar() {
     if (!app || !bar) return;
@@ -294,6 +355,12 @@
       if (ev.buttons === 0) { up(); return; }   // the button was let go outside the page: finish instead of staying stuck
       const dx = ev.clientX - d.sx, dy = ev.clientY - d.sy, vx = ev.clientX - d.lastX; d.lastX = ev.clientX;
       d.rot = d.rot * 0.72 + Math.max(-9, Math.min(9, vx * 0.9)) * 0.28;
+      const sr = sh.getBoundingClientRect(), fy = (ev.clientY - sr.top) / Math.max(1, sr.height);
+      if (k === 'rail') {   // the server bar dropped near the top or bottom edge becomes a bar across the whole screen
+        const rr = fy < 0.1 ? 'top' : fy > 0.9 ? 'bottom' : '';
+        if (rr !== layout.railRow) { flip(ORDER0.filter((x) => x !== k).map((x) => part(sh, x)).filter(Boolean), () => { layout.railRow = rr; placeParts(sh); }, 520); navigator.vibrate && navigator.vibrate(8); }
+        if (rr) { el.style.transform = 'translate(' + (d.left0 + dx - el.offsetLeft) + 'px, ' + (d.top0 + dy - el.offsetTop) + 'px) rotate(' + d.rot + 'deg) scale(1.01)'; return; }
+      }
       const want = target(ev.clientX, ev.clientY);
       if (JSON.stringify(want) !== JSON.stringify(layout.cols)) {
         flip(ORDER0.filter((x) => x !== k).map((x) => part(sh, x)).filter(Boolean), () => { layout.cols = want; placeParts(sh); }, 520);
@@ -305,7 +372,7 @@
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       const from = el.style.transform || 'none'; el.style.transform = '';
       if (!reduce()) el.animate([{ transform: from }, { transform: 'translate(0,0) rotate(0deg) scale(.972)', offset: .55 }, { transform: 'none' }], { duration: 640, easing: SOFT });
-      el.classList.remove('lift'); sh.classList.remove('dragging'); app.classList.remove('dragging'); ripple(el); saveLayout(); placeGrips(); gripsLater();
+      el.classList.remove('lift'); sh.classList.remove('dragging'); app.classList.remove('dragging'); ripple(el); saveLayout(); buildResizers(); placeGrips(); gripsLater();
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);   // on the window: moving the dragged element in the page drops pointer capture, so a fast drag used to stop
   }
@@ -342,7 +409,7 @@
   }
   function resetLayout() {
     const parts = ORDER0.map((k) => part(shell, k)).filter(Boolean).concat([bar, shell]);
-    flip(parts, () => { layout = { cols: COLS0(), tabs: 'top' }; placeParts(shell); placeBar(); }, 640);
+    flip(parts, () => { layout = { cols: COLS0(), tabs: 'top', railRow: '', w: {}, split: 0.5 }; placeParts(shell); placeBar(); placeGrips(); }, 640);
     saveLayout();
   }
 
@@ -351,7 +418,7 @@
     app = appEl; shell = sh; load(); track();
     if (!bar) makeBar();
     app.classList.add('tabbed'); app.classList.toggle('arranging', arranging && wide());
-    placeBar(); placeParts(sh); drawTabs(); buildGrips(); gripsLater();
+    placeBar(); placeParts(sh); drawTabs(); buildGrips(); buildResizers(); gripsLater();
     if (typeof ResizeObserver === 'function') { if (ro) ro.disconnect(); ro = new ResizeObserver(() => placeGrips()); ro.observe(sh); }
     try { if (wide() && !localStorage.getItem('ph_tip_move')) { localStorage.setItem('ph_tip_move', '1'); setTimeout(() => A.toast('Tip: drag the little bar on the edge of any panel, or the empty part of the tab bar, to move it!'), 1800); } } catch (e) { /* private mode */ }
     sh.addEventListener('pointerdown', (e) => {
@@ -361,6 +428,6 @@
   }
   function unmount() { if (app) app.classList.remove('tabbed', 'arranging'); }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && arranging && !document.querySelector('.modal-bg, .pop')) setArranging(false); });
-  addEventListener('resize', () => { if (shell && shell.isConnected) { placeParts(shell); placeGrips(); if (!wide() && arranging) setArranging(false); } });
+  addEventListener('resize', () => { if (shell && shell.isConnected) { placeParts(shell); buildResizers(); placeGrips(); if (!wide() && arranging) setArranging(false); } });
   window.PHT = { mount, unmount, track, drawTabs: () => drawTabs(), addTab, activate, closeTab, setArranging, get layout() { return layout; }, get tabs() { return tabs; } };
 })();
