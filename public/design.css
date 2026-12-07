@@ -327,3 +327,10 @@ html[data-design=clean] {
 .nbk-c-green { border-left-color: #4ade80; background: color-mix(in srgb, #4ade80 11%, var(--bg3)); }
 .nbk-btn.on { color: var(--accent); background: rgba(var(--accent-rgb), .16); }
 @media (max-width: 860px) { .nbk { top: auto; bottom: 8px; right: 8px; left: 8px; width: auto; max-height: 70vh; } .nbk-tools { opacity: 1; } }
+
+/* the Notebook uses the theme's own text colors everywhere (the browser's gray placeholder looked pink on a teal theme) */
+.nbk, .nbk h3, .nbk .nbk-view, .nbk textarea { color: var(--text); }
+.nbk .dim, .nbk .nbk-count, .nbk .nbk-foot .dim, .nbk-empty p.dim { color: var(--dim); }
+.nbk textarea::placeholder { color: color-mix(in srgb, var(--text) 52%, transparent); opacity: 1; }
+.nbk-empty svg { color: var(--dim); }
+.nbk .nbk-view a { color: var(--accent2, var(--accent)); }

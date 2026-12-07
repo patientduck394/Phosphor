@@ -1190,6 +1190,7 @@
     if (!S.me) return;
     let shell = $('.shell', app);
     const chatMode = shell && shell.classList.contains('chat');
+    const oldList = shell && shell.querySelector('#side .sb-list'), keepTop = oldList ? oldList.scrollTop : 0, keepKey = S.cur.kind + ':' + (S.cur.server || '');   // the whole screen is rebuilt on every click: remember how far the channel list was scrolled
     app.textContent = '';
     // on a phone the content pane is shown while a channel is open, or while Friends / a Discover page was opened on purpose (they have no channel)
     shell = h('div', { class: 'shell' + (chatMode && (S.cur.channel || S.keepMain) ? ' chat' : '') }, h('div', { class: 'rail', id: 'rail' }), h('div', { class: 'sidebar', id: 'side' }), h('div', { class: 'main', id: 'main' }), h('div', { class: 'members hide', id: 'mem' }));
@@ -1197,6 +1198,8 @@
     if (window.PHT) window.PHT.mount(app, shell);   // tabs.js: the tab bar and the arranged order of the panels
     renderRail();
     renderSide();
+    if (keepTop && S.scrollKey === keepKey) { const nl = shell.querySelector('#side .sb-list'); if (nl) nl.scrollTop = keepTop; }   // same server: the list stays where you scrolled it
+    S.scrollKey = keepKey;
     renderMain();
     renderMembers();
   }
@@ -1227,7 +1230,16 @@
     r.textContent = '';
     r.append(frag);
   }
+  // the side panel is rebuilt on every click; keep the place you scrolled to while you stay in the same server (or the same list)
   function renderSide() {
+    const el = $('#side');
+    const old = el && el.querySelector('.sb-list');
+    const keep = old ? old.scrollTop : 0, key = S.cur.kind + ':' + (S.cur.server || '');
+    renderSideNow();
+    if (el && keep && el._scrollKey === key) { const nl = el.querySelector('.sb-list'); if (nl) nl.scrollTop = keep; }
+    if (el) el._scrollKey = key;
+  }
+  function renderSideNow() {
     const el = $('#side');
     if (!el) return;
     el.textContent = '';
