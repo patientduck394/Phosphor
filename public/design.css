@@ -385,3 +385,24 @@ input[type=search]:focus, input[placeholder^="Search" i]:focus, input[placeholde
 .fl-kids { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; animation: flIn .22s cubic-bezier(.2, 1.2, .3, 1); } @keyframes flIn { from { opacity: 0; transform: translateY(-8px) scale(.9); } }
 .si.fl-over, .fl-over { box-shadow: 0 0 0 3px var(--accent), 0 0 18px rgba(var(--accent-rgb), .5) !important; transform: scale(1.08); } .si.fl-drag { opacity: .45; }
 .fl-sw { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; } .fl-c { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); } .fl-c.on { border-color: var(--text); transform: scale(1.12); }
+
+/* the Source code button: one line, a little smaller, and wide enough for its words */
+.src-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; min-width: 190px; padding: 6px 18px; white-space: nowrap; text-decoration: none; font-size: 13px; }
+.src-btn svg { width: 16px; height: 16px; flex: none; }
+a.btn, a.btn:hover, a.btn.pri, a.btn.pri:hover { text-decoration: none; }
+a.btn.pri, a.btn.pri:hover { color: var(--accent-t) !important; }   /* the link color rules used to win over the button's own text color */
+
+/* two colors, used on purpose: the ACCENT fills the main buttons and switches, the HIGHLIGHT (the second color you pick in a custom theme) draws outlines, focus, hover, links and "you are here" marks */
+:focus-visible { outline: 2px solid var(--cy) !important; outline-offset: 2px; }
+input:focus, textarea:focus, select:focus { border-color: var(--cy) !important; box-shadow: 0 0 0 3px rgba(var(--cy-rgb), .22) !important; }
+.btn:hover, .ib:hover { box-shadow: inset 0 0 0 1.5px rgba(var(--cy-rgb), .7); }
+.btn.pri:hover { background: var(--accent); filter: brightness(1.08); box-shadow: 0 0 0 2px rgba(var(--cy-rgb), .65), 0 0 16px rgba(var(--cy-rgb), .3); }
+a { color: var(--cy); } .credit a, .m a, .tx a { color: var(--cy); text-decoration-color: color-mix(in srgb, var(--cy) 50%, transparent); }
+.ch.on, .ch.on:hover { box-shadow: inset 3px 0 0 var(--cy); }
+.si.on::before, .si.on .pill { background: var(--cy); }
+.ptab.on { border-color: rgba(var(--cy-rgb), .75); background: linear-gradient(180deg, rgba(var(--cy-rgb), .22), rgba(var(--cy-rgb), .07)); box-shadow: inset 0 -2px 0 var(--cy); }
+@keyframes pt-pop { 0% { box-shadow: inset 0 0 18px 4px rgba(var(--cy-rgb), .9), inset 0 -2px 0 rgba(var(--cy-rgb), 0); } 55% { box-shadow: inset 0 -6px 12px -2px rgba(var(--cy-rgb), .75), inset 0 -2px 0 var(--cy); } 100% { box-shadow: inset 0 -2px 0 var(--cy); } }
+::selection { background: rgba(var(--cy-rgb), .35); }
+.fp.unread, .gp.unread { box-shadow: inset 3px 0 0 var(--cy); }
+.nbk-btn.on { color: var(--cy); background: rgba(var(--cy-rgb), .16); }
+.sb-head:hover, .cat:hover { color: var(--cy); }
