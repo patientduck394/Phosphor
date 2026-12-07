@@ -305,7 +305,7 @@
     // the server bar lays its icons out in a ROW as soon as it shares a column with another panel or sits across the top or bottom
     const rail = part(sh, 'rail'), rc = layout.cols.find((c) => c.includes('rail'));
     if (app) app.classList.toggle('moved', JSON.stringify(layout.cols) !== JSON.stringify(COLS0()) || !!layout.railRow || layout.tabs !== 'top' || Object.keys(layout.w).length > 0 || layout.split !== 0.5);
-    if (rail) { rail.dataset.h = wide() && rr ? '1' : ''; rail.dataset.bar = rr || ''; }
+    if (rail) { rail.dataset.h = wide() && rr ? '1' : ''; if (rr) rail.dataset.bar = rr; else rail.removeAttribute('data-bar'); }
   }
   function placeBar() {
     if (!app || !bar) return;

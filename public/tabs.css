@@ -127,3 +127,7 @@ html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-moti
 
 /* the Reset button shows whenever the layout is not the starting one */
 #app.moved .tb-reset { display: inline-flex; }
+/* the server bar is a COLUMN of icons whenever it is a column (whatever its width), and a row only when it is a bar across the screen */
+.rail:not([data-bar]) { flex-direction: column !important; flex-wrap: nowrap !important; align-items: center; justify-content: flex-start; align-content: stretch; overflow-x: hidden; overflow-y: auto; }
+.rail:not([data-bar]) .fl, .rail:not([data-bar]) .fl-kids { flex-direction: column; flex-wrap: nowrap; }
+.rail:not([data-bar]) .sep { width: 30px !important; height: 2px !important; }
