@@ -425,3 +425,6 @@ input:focus::placeholder, textarea:focus::placeholder { color: color-mix(in srgb
 .menu button, .menu .men { color: color-mix(in srgb, var(--text) 74%, #ffffff); font-weight: 600; }
 .menu button:hover, .menu button:focus-visible, .men:hover { color: #ffffff !important; }
 .menu button.red, .menu .red { color: #ff8a82; }
+.menu button svg, .menu button i, .menu .men svg { color: color-mix(in srgb, var(--text) 74%, #ffffff) !important; opacity: .92; }
+.menu button:hover svg, .menu button:hover i { color: #ffffff !important; opacity: 1; }
+.menu button.red svg, .menu .red svg { color: #ff8a82 !important; }
