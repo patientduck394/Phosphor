@@ -891,7 +891,7 @@
   }
   window.PH.sfx = sfx;
   // a message of mine the server has confirmed: the little "sent" animation and a soft delivered tick (once per message)
-  function markSent(id) { if (!S.sentFx.has(id)) { S.sentFx.add(id); sfx('sent'); } }
+  function markSent(id) { if (!S.sentFx.has(id)) S.sentFx.add(id); }   // the send sound already played when you pressed Enter: a second one when the server confirmed it sounded like a double
   // every button, row and tab gets a tiny tick (throttled, and not for typing areas)
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('button, .ch, .si, .tab, [role=button], select, label.perm');
@@ -1481,7 +1481,7 @@
     if (m.files.length) {
       const fl = h('div', { class: 'files' });
       for (const f of m.files) {
-        if (/^image\//.test(f.mime)) fl.append(h('img', { src: blobUrl(f.id), alt: f.name, loading: 'lazy', onclick: () => window.open(blobUrl(f.id), '_blank', 'noopener') }));
+        if (/^image\//.test(f.mime)) fl.append(h('img', { src: blobUrl(f.id), alt: f.name, loading: 'lazy', title: 'Click to open the picture viewer', onclick: () => (window.PHVW ? window.PHVW.open(f) : window.open(blobUrl(f.id), '_blank', 'noopener')) }));
         else if (/^audio\//.test(f.mime) && window.PHP) fl.append(window.PHP.audio(f));
         else if (/^video\//.test(f.mime) && window.PHP) fl.append(window.PHP.video(f));
         else if (radiiKind(f.name)) {
@@ -1490,7 +1490,8 @@
             /\.kd$/i.test(f.name) ? h('button', { class: 'btn sm', type: 'button', text: 'View', title: 'Read it here', onclick: () => window.PHS.kdViewer(f) }) : null,
             h('button', { class: 'btn sm rf-open', type: 'button', text: 'Open…', onclick: () => window.PHS.radiiOpen(f) }),
             h('a', { class: 'btn sm', href: blobUrl(f.id), download: f.name, text: 'Download' })));
-        } else fl.append(h('a', { class: 'file', href: blobUrl(f.id), download: f.name }, ico('clip'), h('span', { text: f.name }), h('span', { class: 'muted', text: ' ' + fmtSize(f.size) })));
+        } else if (window.PHVW && window.PHVW.isText(f)) fl.append(h('div', { class: 'file' }, ico('clip'), h('span', { class: 'rf-name' }, h('b', { text: f.name }), h('span', { class: 'muted', text: fmtSize(f.size) })), h('button', { class: 'btn sm', type: 'button', text: 'View', onclick: () => window.PHVW.open(f) }), h('a', { class: 'btn sm', href: blobUrl(f.id), download: f.name, text: 'Download' })));
+        else fl.append(h('a', { class: 'file', href: blobUrl(f.id), download: f.name }, ico('clip'), h('span', { text: f.name }), h('span', { class: 'muted', text: ' ' + fmtSize(f.size) })));
       }
       body.append(fl);
     }

@@ -180,7 +180,7 @@
       el.style.transform = 'translate(' + (left0 + dx - el.offsetLeft) + 'px, -3px) rotate(' + rot + 'deg) scale(1.06)';
     };
     const up = () => {
-      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       if (!drag) return;
       const from = el.style.transform || 'none'; el.style.transform = '';
       if (!reduce()) el.animate([{ transform: from }, { transform: 'none' }], { duration: 520, easing: SPRING });
@@ -188,7 +188,7 @@
       tabs.list = [...strip.children].map((c) => tabs.list.find((t) => t.id === c.dataset.id)).filter(Boolean); saveTabs();
       el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 50);
     };
-    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);   // on the window: moving the dragged element in the page drops pointer capture, so a fast drag used to stop
   }
 
   // ---------- placing the main parts ----------
@@ -269,12 +269,12 @@
       el.style.transform = 'translate(' + (d.left0 + dx - el.offsetLeft) + 'px, ' + Math.max(-34, Math.min(34, dy * 0.35)) + 'px) rotate(' + d.rot + 'deg) scale(1.035)';
     };
     const up = () => {
-      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       const from = el.style.transform || 'none'; el.style.transform = '';
       if (!reduce()) el.animate([{ transform: from }, { transform: 'translate(0,0) rotate(0deg) scale(.972)', offset: .55 }, { transform: 'none' }], { duration: 640, easing: SOFT });
       el.classList.remove('lift'); sh.classList.remove('dragging'); app.classList.remove('dragging'); ripple(el); saveLayout(); placeGrips(); gripsLater();
     };
-    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);   // on the window: moving the dragged element in the page drops pointer capture, so a fast drag used to stop
   }
   // dragging the tab bar up or down: it can sit above or below everything
   function startBarDrag(e) {
@@ -289,12 +289,12 @@
       bar.style.transform = 'translateY(' + (d.top0 + dy - bar.offsetTop) + 'px) rotate(' + d.rot + 'deg) scale(1.012)';
     };
     const up = () => {
-      bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
       const from = bar.style.transform || 'none'; bar.style.transform = '';
       if (!reduce()) bar.animate([{ transform: from }, { transform: 'translateY(0) scale(.99)', offset: .55 }, { transform: 'none' }], { duration: 640, easing: SOFT });
       bar.classList.remove('lift'); app.classList.remove('dragging'); ripple(bar); saveLayout(); placeGrips(); gripsLater();
     };
-    bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);   // on the window: moving the dragged element in the page drops pointer capture, so a fast drag used to stop
   }
 
   function setArranging(on) {

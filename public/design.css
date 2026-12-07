@@ -334,3 +334,32 @@ html[data-design=clean] {
 .nbk textarea::placeholder { color: color-mix(in srgb, var(--text) 52%, transparent); opacity: 1; }
 .nbk-empty svg { color: var(--dim); }
 .nbk .nbk-view a { color: var(--accent2, var(--accent)); }
+
+/* search bars take the theme's colors (they were a flat grey whatever the theme was) */
+input[type=search], input[placeholder^="Search" i], input[placeholder^="Find" i] {
+  background: color-mix(in srgb, var(--panel) 72%, var(--accent) 11%) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line)) !important;
+  color: var(--text) !important;
+}
+input[type=search]::placeholder, input[placeholder^="Search" i]::placeholder, input[placeholder^="Find" i]::placeholder { color: color-mix(in srgb, var(--text) 52%, transparent); opacity: 1; }
+input[type=search]:focus, input[placeholder^="Search" i]:focus, input[placeholder^="Find" i]:focus { background: color-mix(in srgb, var(--panel) 66%, var(--accent) 16%) !important; }
+
+/* ===== the picture and file viewer (viewer.js) ===== */
+.pv { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: rgba(6, 8, 12, .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; transition: opacity .16s ease; color: var(--text); }
+.pv.in { opacity: 1; }
+.pv-bar { flex: none; display: flex; align-items: center; gap: 4px; padding: 10px 14px; background: linear-gradient(180deg, rgba(0, 0, 0, .55), transparent); z-index: 2; }
+.pv-bar .sp { flex: 1; } .pv-info { min-width: 0; margin-right: 8px; } .pv-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw; color: #fff; } .pv-meta { font-size: 12px; color: rgba(255, 255, 255, .6); }
+.pv-bar .ib { color: rgba(255, 255, 255, .8); } .pv-bar .ib:hover { background: rgba(255, 255, 255, .14); color: #fff; } .pv-count, .pv-zoom { font-size: 12px; color: rgba(255, 255, 255, .7); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.pv-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; cursor: zoom-in; touch-action: none; }
+.pv-stage.pan { cursor: grab; } .pv-stage.pan:active { cursor: grabbing; }
+.pv-img { max-width: 94vw; max-height: calc(100vh - 150px); object-fit: contain; border-radius: 6px; box-shadow: 0 18px 60px rgba(0, 0, 0, .6); transition: transform .12s ease-out, opacity .15s; user-select: none; -webkit-user-drag: none; will-change: transform; }
+.pv-img.loading { opacity: .3; }
+.pv-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 46px; height: 46px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .5); color: #fff; cursor: pointer; transition: background .12s, transform .12s; }
+.pv-nav:hover { background: rgba(var(--accent-rgb), .75); transform: translateY(-50%) scale(1.08); } .pv-nav svg { width: 22px; height: 22px; } .pv-nav.l { left: 14px; } .pv-nav.r { right: 14px; }
+.pv-strip { flex: none; display: flex; gap: 8px; padding: 8px 14px 12px; overflow-x: auto; justify-content: center; scrollbar-width: thin; z-index: 2; }
+.pv-th { flex: none; width: 54px; height: 54px; border-radius: 8px; padding: 0; border: 2px solid transparent; background: rgba(255, 255, 255, .06); overflow: hidden; cursor: pointer; opacity: .6; transition: opacity .12s, border-color .12s, transform .12s; }
+.pv-th img { width: 100%; height: 100%; object-fit: cover; display: block; } .pv-th:hover { opacity: 1; } .pv-th.on { opacity: 1; border-color: var(--accent); transform: translateY(-3px); }
+.pv-textwrap { flex: 1; min-height: 0; overflow: auto; padding: 8px 5vw 30px; }
+.pv-text { margin: 0 auto; max-width: 1100px; display: flex; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; font: 13px/1.55 ui-monospace, "JetBrains Mono", Menlo, monospace; color: var(--text); overflow: auto; box-shadow: 0 18px 60px rgba(0, 0, 0, .5); }
+.pv-nums { text-align: right; color: var(--dim); user-select: none; white-space: pre; opacity: .7; } .pv-code { white-space: pre; flex: 1; min-width: 0; tab-size: 4; }
+@media (max-width: 860px) { .pv-title { max-width: 30vw; } .pv-bar { flex-wrap: wrap; } .pv-nav { width: 38px; height: 38px; } }
