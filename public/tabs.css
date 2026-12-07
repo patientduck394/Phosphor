@@ -94,3 +94,9 @@ html[data-motion="none"] .ptab, html[data-motion="none"] .tabbar, html[data-moti
 /* the little drag handles are quiet until you point at them (they were on every panel all the time) */
 .pgrip { opacity: 0; transition: opacity .18s ease; }
 .pgrip:hover, .pgrip:focus-visible, #app.arranging .pgrip, #app.dragging .pgrip { opacity: 1; }
+
+/* the server bar as a horizontal strip (when it is stacked above or below another panel) */
+.rail[data-h="1"] { flex-direction: row; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; width: auto !important; padding: 10px 12px !important; gap: 8px; overflow-x: hidden; overflow-y: auto; }
+.rail[data-h="1"] .sep { width: 2px !important; height: 30px; }
+.rail[data-h="1"] .fl { flex-direction: row; flex-wrap: wrap; width: auto; justify-content: center; padding: 4px 6px; }
+.rail[data-h="1"] .fl-kids { flex-direction: row; flex-wrap: wrap; width: auto; }

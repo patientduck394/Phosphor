@@ -241,6 +241,9 @@
       }));
     }
     for (const k of ORDER0) { const e = part(sh, k); if (e) { e.classList.add('blk'); e.dataset.b = k; e.dataset.label = LABELS[k]; } }
+    // the server bar lays its icons out in a ROW (that wraps) as soon as it shares a column with another panel, so stacking it gives a horizontal strip instead of a thin vertical one
+    const rail = part(sh, 'rail'), rc = cols.find((c) => c.includes('rail'));
+    if (rail) rail.dataset.h = wide() && rc && rc.length > 1 ? '1' : '';
   }
   function placeBar() {
     if (!app || !bar) return;
