@@ -1196,7 +1196,8 @@
     let shell = $('.shell', app);
     const chatMode = shell && shell.classList.contains('chat');
     const oldList = shell && shell.querySelector('#side .sb-list'), keepTop = oldList ? oldList.scrollTop : 0, keepKey = S.cur.kind + ':' + (S.cur.server || '');   // the whole screen is rebuilt on every click: remember how far the channel list was scrolled
-    app.textContent = '';
+    // everything but the tab bar is cleared: taking the bar out of the page and putting it back made its tab animation start over (it played twice)
+    [...app.children].forEach((c) => { if (c.id !== 'tabbar') c.remove(); });
     // on a phone the content pane is shown while a channel is open, or while Friends / a Discover page was opened on purpose (they have no channel)
     shell = h('div', { class: 'shell' + (chatMode && (S.cur.channel || S.keepMain) ? ' chat' : '') }, h('div', { class: 'rail', id: 'rail' }), h('div', { class: 'sidebar', id: 'side' }), h('div', { class: 'main', id: 'main' }), h('div', { class: 'members hide', id: 'mem' }));
     app.append(shell);
