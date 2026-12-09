@@ -1809,12 +1809,32 @@
     for (const c of S.dms) for (const m of c.members || []) if (m.username && m.username.toLowerCase() === lc) return m;
     return null;
   };
-  function richText(text) {
+  // Keydown in short profile text: statuses, bios and names are drawn with the same safe Keydown engine as messages
+  const KD_HINT = /[#*_~`\[{=+!%^|$@\\]/;
+  function unwrapInline(out) {
+    const kids = [...out.childNodes]; const blocks = kids.filter((n) => n.nodeType === 1 && /^(P|DIV)$/.test(n.tagName));
+    if (blocks.length === 1 && kids.length === 1) return [...blocks[0].childNodes];
+    return kids.length ? kids : [document.createTextNode(out.textContent)];
+  }
+  function kdInline(el, text) {
+    const t = text == null ? (el.dataset.rawn || el.textContent) : String(text);
+    if (!window.KdLite || !t || t.length > 600 || !KD_HINT.test(t) || /^\s*(<:[a-zA-Z0-9_]{2,32}:\d+>\s*)+$/.test(t)) return;
+    el.dataset.rawn = t;
+    window.KdLite.render(t).then((out) => { if (el.dataset.rawn !== t || !el.isConnected && !el.dataset.kdn) { /* still fine to fill detached elements */ } if (el.dataset.rawn !== t) return; decorate(out, false); el.textContent = ''; el.append(...unwrapInline(out)); el.dataset.kdn = '1'; }).catch(() => {});
+  }
+  function richText(text, block) {
     const span = h('span', { class: 'rich' });
     span.textContent = String(text || '');
     decorate(span, false);
+    if (block) { if (window.KdLite && KD_HINT.test(span.textContent)) renderContent(span, String(text || '')); } else kdInline(span, String(text || ''));
     return span;
   }
+  // names in messages, the member list and profile cards: Keydown works there too
+  function kdNames(root) {
+    (root || document).querySelectorAll('.hd > b, .mtx .nm, .pop.prof h3, .vp .nm, .rep b').forEach((el) => { if (el.dataset.kdn || el.dataset.rawn) return; kdInline(el); });
+  }
+  let kdnQueued = false;
+  new MutationObserver(() => { if (kdnQueued) return; kdnQueued = true; setTimeout(() => { kdnQueued = false; kdNames(); }, 120); }).observe(document.body, { childList: true, subtree: true });
   function profileToTokens(text) {
     return String(text || '')
       .replace(/(^|[^<\w]):([a-zA-Z0-9_+-]{2,32}):/g, (m0, pre, name) => {
@@ -2435,7 +2455,7 @@
     S.ws.send(JSON.stringify({ op: 'status', status: document.hidden && chosen === 'online' ? 'idle' : chosen }));   // only plain Online turns Idle when the tab is hidden
     if (!document.hidden && S.cur.channel) { ackChannel(S.cur.channel); renderSide(); }
   });
-  window.PHA = { renderRail, S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
+  window.PHA = { kdInline, renderRail, S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
   (async () => {
     try {
       await start();

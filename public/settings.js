@@ -1101,7 +1101,7 @@
     const u = r.user;
     const mem = serverId && (S.members[serverId] || []).find((x) => x.id === id);
     const s = serverId && srv(serverId);
-    const card = h('div', { class: 'pop prof' }, h('div', { class: 'ban', style: 'background:' + (u.banner || u.color) }), h('div', { class: 'in' }, avatar(u, '', S.me.id === id ? 'online' : (S.status || {})[id] || (mem && mem.status) || 'offline'), h('h3', { style: 'margin:8px 0 0', text: (mem && mem.nick) || u.display }), h('div', { class: 'muted', text: '@' + u.username + (u.pronouns ? ' · ' + u.pronouns : '') }), u.status_text ? h('div', {}, A.rich(u.status_text)) : null, u.bio ? h('p', { style: 'white-space:pre-wrap;margin:8px 0' }, A.rich(u.bio)) : null));
+    const card = h('div', { class: 'pop prof' }, h('div', { class: 'ban', style: 'background:' + (u.banner || u.color) }), h('div', { class: 'in' }, avatar(u, '', S.me.id === id ? 'online' : (S.status || {})[id] || (mem && mem.status) || 'offline'), h('h3', { style: 'margin:8px 0 0', text: (mem && mem.nick) || u.display }), h('div', { class: 'muted', text: '@' + u.username + (u.pronouns ? ' · ' + u.pronouns : '') }), u.status_text ? h('div', {}, A.rich(u.status_text)) : null, u.bio ? h('p', { style: 'white-space:pre-wrap;margin:8px 0' }, A.rich(u.bio, true)) : null));
     const inn = card.querySelector('.in');
     {
       const bw = window.PHBG && window.PHBG.row(id);

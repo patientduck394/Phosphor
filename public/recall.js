@@ -221,7 +221,7 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && lower(e.key) === 'j') {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.altKey && (lower(e.key) === 'j' || e.code === 'KeyJ')) {   // Ctrl+J itself opens Ask Lib (lib.js); recall moved to Ctrl+Alt+J
       if (!window.PH || !window.PH.S || !window.PH.S.me) return;   // only once you are signed in
       e.preventDefault();
       openRecall();

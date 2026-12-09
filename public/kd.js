@@ -92,7 +92,7 @@
     loading = new Promise((ok, no) => {
       window.__KeydownNoAuto = true; // we draw things ourselves; do not let it scan the whole page
       const s = document.createElement('script');
-      s.src = 'https://radii-office.com/Keydown.js?v=20261207e'; // one shared copy for every Radii Office app (the ?v= number is raised whenever it changes, because the file is cached for a day)
+      s.src = 'https://radii-office.com/Keydown.js?v=20261208x'; // one shared copy for every Radii Office app (the ?v= number is raised whenever it changes, because the file is cached for a day)
       s.onload = () => (window.Keydown ? ok(window.Keydown) : no(new Error('Keydown did not start!')));
       s.onerror = () => {
         loading = null;
@@ -251,6 +251,15 @@
           }
         }
         if (best !== fg) { el.style.setProperty('color', 'rgb(' + best[0] + ',' + best[1] + ',' + best[2] + ')', 'important'); el.setAttribute('data-kd-fix', ''); }
+        continue;
+      }
+      // Color Ink (#R(words)): no strip, no box. The words keep their own color and stay bold: brighter on a dark page, deeper on a light one, and only moved as far as needed to read
+      if (el.matches('.an-s-ink')) {
+        const behind = el.parentElement ? backdrop(el.parentElement) : base, darkPage = lum(behind) < 0.4;
+        const hex = (v) => { const m = /^#([0-9a-f]{6})$/i.exec((v || '').trim()); return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16), 1] : null; };
+        let col = hex(cs.getPropertyValue(darkPage ? '--hl-c' : '--hl-edge')) || fg; const goal = darkPage ? LIGHT : DARK, need2 = 4.5;
+        if (contrast(col, behind) < need2) for (let t = 0.1; t <= 1.001; t += 0.1) { const c = [0, 1, 2].map((i) => Math.round(col[i] + (goal[i] - col[i]) * t)); c.push(1); if (contrast(c, behind) >= need2) { col = c; break; } }
+        el.style.setProperty('color', 'rgb(' + col[0] + ',' + col[1] + ',' + col[2] + ')', 'important'); el.style.setProperty('font-weight', '700', 'important'); el.setAttribute('data-kd-fix', '');
         continue;
       }
       // highlights (#R#Text##): judge the words against every color of the highlight, then pick dark or light text that reads on all of it
