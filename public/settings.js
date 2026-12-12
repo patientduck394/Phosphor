@@ -148,6 +148,7 @@
     A.menu([
       myPerm(s, P.CREATE_INVITE) ? { label: 'Invite people', run: () => invite(s) } : null,
       { label: 'Server events', run: () => eventsDialog(s) },
+      { label: 'Apps (bots)…', run: () => window.PHAPP && window.PHAPP.serverApps(s) },
       myPerm(s, P.MANAGE_SERVER) || myPerm(s, P.MANAGE_ROLES) || myPerm(s, P.MANAGE_EMOJIS) || myPerm(s, P.BAN) || myPerm(s, P.VIEW_AUDIT) || (window.PHM && window.PHM.isMod(s)) ? { label: 'Server settings', run: () => serverSettings(s) } : null,
       myPerm(s, P.MANAGE_CHANNELS) ? { label: 'Create channel', run: () => channelEditor(s, null, 'Text channels') } : null,
       myPerm(s, P.MANAGE_EMOJIS) ? { label: 'Add custom emoji', run: () => serverSettings(s, 'emojis') } : null,
@@ -495,6 +496,8 @@
       ...(window.PHFL ? window.PHFL.menuFor(s) : []),
       '-',
       { label: 'Mark all servers as read', run: markAllRead },
+      '-',
+      { label: 'My apps (make a bot)…', run: () => window.PHAPP && window.PHAPP.manager() },
     ], null, { x: e.clientX, y: e.clientY });
   }
   // ---------- switch account: the accounts signed in on this device, and a way to add another ----------

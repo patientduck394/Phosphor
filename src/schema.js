@@ -1,6 +1,15 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 33;
+export const SCHEMA_VERSION = 34;
 export const DDL = [
+  // version 34: Apps (bots written in BotScript): the app, where it is installed, what it remembers, its private copies of Pally designs and its log
+  "CREATE TABLE IF NOT EXISTS bots (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, public INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL)",
+  'CREATE INDEX IF NOT EXISTS bots_owner ON bots(owner_id)',
+  "CREATE TABLE IF NOT EXISTS bot_installs (bot_id INTEGER NOT NULL, server_id INTEGER NOT NULL, installed_by INTEGER NOT NULL, perms TEXT NOT NULL DEFAULT 'send,react', created INTEGER NOT NULL, PRIMARY KEY (bot_id, server_id))",
+  'CREATE INDEX IF NOT EXISTS bot_installs_server ON bot_installs(server_id)',
+  "CREATE TABLE IF NOT EXISTS bot_kv (bot_id INTEGER NOT NULL, server_id INTEGER NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY (bot_id, server_id, k))",
+  "CREATE TABLE IF NOT EXISTS bot_designs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id INTEGER NOT NULL, name TEXT NOT NULL, doc TEXT NOT NULL, imgs TEXT NOT NULL DEFAULT '{}', source TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL, UNIQUE (bot_id, name))",
+  "CREATE TABLE IF NOT EXISTS bot_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, bot_id INTEGER NOT NULL, server_id INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'info', text TEXT NOT NULL)",
+  'CREATE INDEX IF NOT EXISTS bot_logs_bot ON bot_logs(bot_id, id)',
   // version 33: accounts people closed with "Archive my account": hidden like a deleted account, but kept here (as one JSON snapshot) so a site mod with the Archived accounts power can restore them
   "CREATE TABLE IF NOT EXISTS archived_accounts (id INTEGER PRIMARY KEY, username TEXT NOT NULL, display TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL, data TEXT NOT NULL)",
   // version 29: the Message Notebook (little Keydown notes that belong to a person, not a channel)

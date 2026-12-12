@@ -23,11 +23,12 @@ import { routes16, whoIs, deviceCookie } from './api16.js';
 import { routes17 } from './api17.js';
 import { routes18 } from './api18.js';
 import { routes19, sweepStatuses } from './api19.js';
+import { routes20 } from './api20.js';
 import { audienceOf } from './core.js';
 
 export { Hub } from './hub.js';
 
-const ALL = [...routes, ...routes2, ...routes3, ...routes4, ...routes5, ...routes6, ...routes7, ...routes8, ...routes9, ...routes10, ...routes11, ...routes12, ...routes13, ...routes14, ...routes15, ...routes16, ...routes17, ...routes18, ...routes19];
+const ALL = [...routes, ...routes2, ...routes3, ...routes4, ...routes5, ...routes6, ...routes7, ...routes8, ...routes9, ...routes10, ...routes11, ...routes12, ...routes13, ...routes14, ...routes15, ...routes16, ...routes17, ...routes18, ...routes19, ...routes20];
 let ready = false;
 
 async function ensureSchema(env) {
@@ -74,7 +75,7 @@ const FRIENDS = new Set(['https://onehub.radii-office.com', 'https://radii-offic
 const friend = (req) => { const o = req.headers.get('origin'); return o && FRIENDS.has(o) ? o : ''; };
 const withCors = (res, o) => { if (!o) return res; try { res.headers.set('access-control-allow-origin', o); res.headers.set('access-control-allow-credentials', 'true'); res.headers.append('vary', 'Origin'); } catch (e) { /* a response that cannot take headers */ } return res; };
 
-async function route(req, env, url) {
+async function route(req, env, url, ctx) {
   const D = db(env);
   if (url.pathname === '/ws') {
     const me = await authUser(D, req);
@@ -112,7 +113,7 @@ async function route(req, env, url) {
     sweepStatuses(env, D);   // statuses that ran out are cleared (at most every half minute)
     let cache;
     const who = whoIs(req);
-    const x = { env, D, req, url, me, who, body: (limit) => (cache ||= readJson(req, limit)) };
+    const x = { env, D, req, url, me, who, ctx, body: (limit) => (cache ||= readJson(req, limit)) };
     const out = await handler(x, m);
     // every browser gets a long-lived device id, so a banned device cannot make new accounts
     if (who.isNew) { try { out.headers.append('set-cookie', deviceCookie(req, who.dev)); } catch (e) { /* a response that cannot take a header */ } }
@@ -124,13 +125,13 @@ async function route(req, env, url) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const fo = url.pathname.startsWith('/api/') ? friend(req) : '';
     if (fo && req.method === 'OPTIONS' && !/^\/api\/files\/[a-z][a-z0-9]{11}(\/sync)?$/.test(url.pathname)) return withCors(new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } }), fo);
     try {
       await ensureSchema(env);
-      return withCors(await route(req, env, url), fo);
+      return withCors(await route(req, env, url, ctx), fo);
     } catch (e) {
       if (e instanceof HttpError) return withCors(json({ error: e.message }, e.status, /^\/api\/files\/[a-z]/.test(url.pathname) ? corsHeaders(req) : {}), fo);
       console.error(e);

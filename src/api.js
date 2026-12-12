@@ -1,6 +1,7 @@
 // Phosphor API, part 1: accounts, the first screen of data, servers, channels and messages.
 // Every route is  [method, pattern, handler(x, match)]  where x = { env, D, req, url, me, body() }.
 
+import { runBotsFor } from './api20.js';
 import { recordMarks, refuseIfBanned } from './api16.js';
 import { rememberOthers } from './api17.js';
 import { SM, smCan, SM_ALL, SM_DEFAULT, bypassesAutomod, bad, json, clean, cleanName, isColor, USERNAME, hashPw, checkPw, newSession, cookie, rate, inList, standing, need, can, P, ALL_PERMS, DEFAULT_PERMS, channelVisible, saveBlob, dropBlob, imageFromDataUrl, sha256, readJson, cleanSplash } from './lib.js';
@@ -605,6 +606,8 @@ async function sendMessage(x, m) {
   for (const t of targets) await D.run('INSERT INTO reads(user_id,channel_id,last_id,mentions) VALUES(?,?,0,1) ON CONFLICT(user_id,channel_id) DO UPDATE SET mentions=mentions+1', t, ch.id);
   const [msg] = await hydrate(D, [row], me.id);
   await publish(env, who, 'message_create', { message: msg, channel_id: ch.id, server_id: ch.server_id, mention_targets: [...targets] });
+  // apps installed in the server get to see the message (never a message from an app, so apps cannot set each other off)
+  if (ch.server_id && !author.bot && x.ctx) x.ctx.waitUntil(runBotsFor(env, D, { type: 'message', server_id: ch.server_id, channel_id: ch.id, message_id: row.id, fields: { id: row.id, content, author: author.username, author_name: author.display || author.username, author_id: author.id, channel: ch.name, channel_id: ch.id, mentions: (content.match(/@([A-Za-z0-9_.-]{2,32})/g) || []).map((s) => s.slice(1)) } }));
   return json({ message: msg });
 }
 // AutoMod: stops text with a blocked word, unless the person has the "Bypass AutoMod" power (or owns the server)
@@ -695,6 +698,7 @@ async function react(x, m) {
   } else await D.run('DELETE FROM reactions WHERE message_id=? AND user_id=? AND emoji=?', msg.id, me.id, emoji);
   const c = await D.first('SELECT COUNT(*) AS n FROM reactions WHERE message_id=? AND emoji=?', msg.id, emoji);
   await publish(env, await viewers(D, ch), on ? 'reaction_add' : 'reaction_remove', { message_id: msg.id, channel_id: ch.id, emoji, user_id: me.id, user: brief(me), count: c.n });
+  if (on && ch.server_id && !me.bot && x.ctx) x.ctx.waitUntil(runBotsFor(env, D, { type: 'reaction', server_id: ch.server_id, channel_id: ch.id, message_id: msg.id, fields: { emoji, message_id: msg.id, message: msg.content, user: me.username, user_id: me.id } }));
   return json({ ok: true, count: c.n });
 }
 async function reactors(x, m) {

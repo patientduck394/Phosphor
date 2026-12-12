@@ -32,3 +32,8 @@ class_name = "Hub"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
+
+# Apps (bots) read and make Pally designs through the Pally Worker
+[[services]]
+binding = "PALLY"
+service = "pally"

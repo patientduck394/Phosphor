@@ -1,5 +1,6 @@
 // Phosphor API, part 2: roles, members (kick, ban, nicknames, time-outs), invites, custom emojis, direct messages, friends, files, audit log.
 
+import { runBotsFor } from './api20.js';
 import { bad, json, clean, cleanName, isColor, cleanStyle, cleanIcon, EMOJI_NAME, rate, standing, need, can, P, ALL_PERMS, saveBlob, readBlob, dropBlob, imageFromDataUrl, isAnimated, sniffImage, hex } from './lib.js';
 import { publish, brief, usersById, channelFor, viewers, serverMembers, channelOut, roleOut, audit, hydrate } from './core.js';
 import { sys } from './api.js';
@@ -268,6 +269,7 @@ async function useInvite(x, m) {
   await D.run('UPDATE invites SET uses=uses+1 WHERE code=?', inv.code);
   await sys(x, inv.server_id, `Welcome, ${me.display || me.username}! They joined with an invite.`);
   await publish(env, await serverMembers(D, inv.server_id), 'member_add', { server_id: inv.server_id, user: { ...brief(me), nick: '', role_ids: [], status: 'online' } });
+  if (x.ctx) x.ctx.waitUntil(runBotsFor(env, D, { type: 'join', server_id: inv.server_id, channel_id: 0, message_id: 0, fields: { user: me.username, display: me.display || me.username, user_id: me.id } }));
   return json({ server_id: inv.server_id });
 }
 
