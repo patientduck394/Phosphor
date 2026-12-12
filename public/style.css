@@ -2245,3 +2245,7 @@ html[data-glass] .modal-bg, html[data-tr] .modal-bg { -webkit-backdrop-filter: n
 .gp-play { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-t, #2b1400); font-size: 16px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; transition: transform .15s; }
 .gp-play:hover { transform: scale(1.1); }
 @media (prefers-reduced-motion: reduce) { .gp-bars i { animation: none; } }
+
+/* Links in messages follow the text around them (and the chip they sit in), like everywhere else in Keydown */
+html body .m a:not(.men-link), html body .nbk-view a, html body .body a:not(.btn) { color: inherit; text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: .15em; }
+html body .m [class*="chip"] a, html body .m [class*="-chip"] a, html body .m mark a, html body .m [class*="gel-"] a { color: inherit !important; text-decoration-color: currentColor !important; }
