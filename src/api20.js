@@ -76,7 +76,13 @@ async function prepare(env, D, bot, sid, event) {
   const pally = {};
   const links = linksIn(bot.code + ' ' + String((event.fields && event.fields.content) || '') + ' ' + JSON.stringify(kv).slice(0, 4000));
   for (const l of links) { const d = await fetchPally(env, l); if (d) pally[l.id] = d; }
-  return { kv, designs, pally };
+  // the newest messages of the channel (newest first), for the last_message list
+  let recent = [];
+  if (event.channel_id) {
+    const rows = await D.all("SELECT m.id, m.content, m.author_id, u.username, u.display, u.bot FROM messages m JOIN users u ON u.id=m.author_id WHERE m.channel_id=? AND m.kind='msg' ORDER BY m.id DESC LIMIT 10", event.channel_id);
+    recent = rows.map((r) => ({ id: r.id, content: String(r.content || '').slice(0, 2000), author: r.username, author_name: r.display || r.username, author_id: r.author_id, is_bot: !!r.bot, mine: r.author_id === bot.user_id }));
+  }
+  return { kv, designs, pally, recent };
 }
 
 async function findChannel(D, sid, ref, fallbackId) {
@@ -375,7 +381,8 @@ async function testBot(x, m) {
   const designs = {};
   const names = literalsIn(code).slice(0, 30);
   if (names.length) for (const r of await D.all(`SELECT name, doc, imgs FROM bot_designs WHERE bot_id=? AND name IN (${names.map(() => '?').join(',')}) LIMIT 8`, b.id, ...names)) { try { designs[r.name] = { doc: JSON.parse(r.doc), IMG: JSON.parse(r.imgs || '{}') }; } catch (e) { /* skip */ } }
-  const run = runBot({ code, event, info: { bot: b.name, server: { id: 0, name: 'Test server' }, channel: { id: 0, name: 'test' }, prefix: '!' }, kv: {}, designs, pally });
+  const recent = type === 'message' ? [{ id: 1, content: text, author: me.username, author_name: me.display || me.username, author_id: me.id, is_bot: false, mine: false }] : [];
+  const run = runBot({ code, event, info: { bot: b.name, server: { id: 0, name: 'Test server' }, channel: { id: 0, name: 'test' }, prefix: '!' }, kv: {}, designs, pally, recent });
   const show = run.actions.map((a) => (a.k === 'design' ? { k: 'design', text: a.text, note: 'a Pally design (' + a.doc.pages.length + ' page' + (a.doc.pages.length === 1 ? '' : 's') + ')' } : { ...a }));
   return json({ error: run.error, actions: show, logs: run.logs, saved: Object.keys(run.saved), kv: run.kv });
 }

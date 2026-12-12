@@ -56,21 +56,30 @@ export function runBot(input) {
   // keyword arguments (send("x", channel="y")) arrive as one plain object at the end; a script's own dictionaries have no prototype, so the two never get mixed up
   const kwargs = (args) => { const last = args[args.length - 1]; if (args.length && last && typeof last === 'object' && !Array.isArray(last) && Object.getPrototypeOf(last) === Object.prototype) return [args.slice(0, -1), last]; return [args, {}]; };
   const arg = (args, i, name, dflt) => { const [pos, kw] = kwargs(args); if (kw[name] !== undefined) return kw[name]; return pos[i] !== undefined ? pos[i] : dflt; };
-  // no message given: the message that set the bot off (the last message the bot sent is the variable last_message)
-  const target = (v, own) => (v === undefined || v === null ? (own ? (root && root.vars.last_message) : event.message_id) : v);
+  // no message given: the message that set the bot off. last_message is the list of the newest messages (newest first), so a list or a message from it means its first message
+  const refOf = (v) => (Array.isArray(v) ? (v.length ? refOf(v[0]) : undefined) : (v && typeof v === 'object' ? v.id : v));
+  const target = (v, own) => {
+    if (own && (v === undefined || v === null)) { const mine = recent.find((r) => r.mine); return mine ? mine.id : undefined; }
+    const r = refOf(v);
+    return r === undefined || r === null ? event.message_id : r;
+  };
+  // the newest messages of the channel, newest first. A message the bot sends gets added at the front straight away
+  const recent = (input.recent || []).slice(0, 10).map((r) => ({ ...r, mine: !!r.mine }));
+  const showRecent = () => { if (root) root.vars.last_message = recent.map((r) => toPS(r)); };
+  const addRecent = (ref, text) => { recent.unshift({ id: ref, content: clip(text, LIMITS.text), author: info.bot, author_name: info.bot, author_id: 0, is_bot: true, mine: true }); if (recent.length > 10) recent.pop(); showRecent(); };
 
   const g = {};
   g.bot = toPS({ name: info.bot });
   g.server = toPS({ id: info.server.id, name: info.server.name });
   g.channel = toPS({ id: info.channel ? info.channel.id : 0, name: info.channel ? info.channel.name : '' });
-  g.last_message = null;
+  g.last_message = [];
 
   // ---- messages ----
   const sendLike = (k, extra) => (...a) => {
     const text = clip(arg(a, 0, 'text', ''), LIMITS.text);
     if (!text.trim()) throw new Error('There is nothing to send!');
     const r = push({ k, ref: ref(), text, channel: arg(a, 1, 'channel', null), ...extra });
-    if (root) root.vars.last_message = r.ref;
+    addRecent(r.ref, text);
     return r.ref;
   };
   g.send = sendLike('send', {});
@@ -79,7 +88,7 @@ export function runBot(input) {
     const text = clip(arg(a, 0, 'text', ''), LIMITS.text);
     if (!text.trim()) throw new Error('There is nothing to send!');
     const r = push({ k: 'send', ref: ref(), text, reply_to: event.message_id, channel: null });
-    if (root) root.vars.last_message = r.ref;
+    addRecent(r.ref, text);
     return r.ref;
   };
   g.edit = (...a) => { push({ k: 'edit', target: target(arg(a, 0, 'message', undefined), true), text: clip(arg(a, 1, 'text', ''), LIMITS.text) }); return null; };
@@ -226,13 +235,13 @@ export function runBot(input) {
     if (!d || !d.__entry) throw new Error('send_design needs a design!');
     checkDoc(d.__entry.doc);
     const r = push({ k: 'design', ref: ref(), doc: JSON.parse(JSON.stringify(d.__entry.doc)), IMG: d.__entry.IMG, text: clip(kw.text !== undefined ? kw.text : pos[1] || '', 1500), channel: kw.channel !== undefined ? kw.channel : null });
-    if (root) root.vars.last_message = r.ref;
+    addRecent(r.ref, r.text || 'A Pally design');
     return r.ref;
   };
 
   // ---- run the script, then the handlers that match ----
   try {
-    PS.run(String(code), g, { maxSteps: LIMITS.steps, print: (s) => g.log(s), onScope: (s) => { root = s; } });
+    PS.run(String(code), g, { maxSteps: LIMITS.steps, print: (s) => g.log(s), onScope: (s) => { root = s; showRecent(); } });
     const callH = (h, arg1) => {
       const fn = h.fn, needs = fn && fn.psNode && fn.psNode.params ? fn.psNode.params.length : 1;
       fn(...(needs ? [arg1] : []));

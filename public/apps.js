@@ -121,14 +121,15 @@
   }
 
   const REFERENCE = () => h('div', { class: 'ap-doc' },
+    h('p', { html: 'New to this? <a href="https://radii-office.com/docs.html#/botscript-guide" target="_blank" rel="noopener">Read the step by step guide</a>!' }),
     h('p', { html: 'A <b>BotScript</b> app reacts to things that happen in the server. It is written in a Python-like language. Start the script with <code># @license = Unlicense</code> if you want to share it!' }),
     h('dl', { html: `
 <dt><code>@tr("hello")</code> then <code>def f(msg):</code></dt><dd>A trigger: runs when a message contains the words. <code>mode="starts"</code>, <code>"ends"</code>, <code>"exact"</code> or <code>"word"</code>, and <code>channel="general"</code>, and a list of words works too.</dd>
 <dt><code>@cmd("roll")</code></dt><dd>Runs for <code>!roll 20</code>. <code>msg.args</code> is the list of words after it and <code>msg.rest</code> is the whole rest.</dd>
 <dt><code>@on("join")</code> <code>@on("reaction")</code> <code>@on("message")</code></dt><dd>Someone joined, someone reacted, or any message at all.</dd>
 <dt><code>msg</code></dt><dd><code>id</code>, <code>content</code>, <code>author</code>, <code>author_name</code>, <code>author_id</code>, <code>channel</code>, <code>mentions</code>, <code>match</code>.</dd>
-<dt><code>send(text)</code> <code>reply(text)</code> <code>edit(id, text)</code> <code>delete(id)</code></dt><dd><code>send</code> returns a message id. The variable <code>last_message</code> is always the last message the app sent. Pass <code>channel="name"</code> to send somewhere else.</dd>
-<dt><code>react("🎉", id)</code> <code>unreact</code> <code>pin</code> <code>unpin</code></dt><dd>The id is optional and then means the message that set the app off. Use <code>last_message</code> for the app's own latest message.</dd>
+<dt><code>send(text)</code> <code>reply(text)</code> <code>edit(id, text)</code> <code>delete(id)</code></dt><dd><code>send</code> returns a message id. <code>last_message</code> is the list of the newest messages in the channel, newest first: <code>last_message[0]</code> is the latest and <code>last_message[1]</code> the one before it (each has <code>id</code>, <code>content</code>, <code>author</code>, <code>is_bot</code> and <code>mine</code>). A message the app sends is added at the front right away, and <code>last_message</code> can be used wherever an id goes. Pass <code>channel="name"</code> to send somewhere else.</dd>
+<dt><code>react("🎉", id)</code> <code>unreact</code> <code>pin</code> <code>unpin</code></dt><dd>The id is optional and then means the message that set the app off. Use <code>last_message</code> (or <code>last_message[1]</code>) for another recent message.</dd>
 <dt><code>timeout(user, seconds, reason)</code> <code>untimeout</code> <code>kick</code> <code>ban</code> <code>warn</code></dt><dd>Moderation. Needs the Moderate power, and works with the power of whoever installed the app. It never touches the owner, other apps, or people ranked above the installer.</dd>
 <dt><code>store_get(key, default)</code> <code>store_set</code> <code>store_add</code> <code>store_remove</code> <code>store_keys</code></dt><dd>What the app remembers in each server.</dd>
 <dt><code>new_design(w, h, color)</code> <code>load_design(link)</code> <code>my_design(name)</code></dt><dd>Pally designs. <code>load_design</code> makes a private copy of the design behind a Pally view link (write the link in the script, or send it in the message), so you never change the original.</dd>
@@ -155,6 +156,7 @@
       side.textContent = '';
       side.append(h('button', { class: 'btn pri', type: 'button', text: 'New app', onclick: create }));
       side.append(h('button', { class: 'btn', type: 'button', text: 'Browse public apps', onclick: () => browse(null) }));
+      side.append(h('a', { class: 'btn', href: 'https://radii-office.com/docs.html#/botscript-guide', target: '_blank', rel: 'noopener', text: 'Read the guide' }));
       side.append(h('h5', { text: 'My apps' }));
       for (const b of list) side.append(h('button', { class: 'ap-item' + (cur === b.id ? ' on' : ''), type: 'button', onclick: () => open(b.id) }, badge(b.name), h('span', {}, h('b', { text: b.name }), h('small', { text: (b.enabled ? 'On' : 'Off') + ' · ' + b.installs + ' server' + (b.installs === 1 ? '' : 's') }))));
       if (!list.length) side.append(h('div', { class: 'ap-doc', text: 'No apps yet. Press New app!' }));
