@@ -1,7 +1,7 @@
 // Phosphor API, part 10: profile badges. The site admins (the ADMINS list) give badges to people and take them back;
 // everybody sees them next to names. The accounts in the ADMINS list always wear the Site Admin badge.
 
-import { bad, json, clean, standing, rate } from './lib.js';
+import { bad, json, clean, standing, rate, SM, smCan } from './lib.js';
 import { publish } from './core.js';
 
 import { BADGES } from './badge-ids.js';   // 193 badges, made in Phosphor-Badges (Unlicense / CC0)
@@ -24,7 +24,7 @@ export async function badgeMap(D, env) {
 
 async function setBadge(x, m) {
   const { D, env, me } = x;
-  if (!adminNames(env).includes(String(me.username).toLowerCase())) bad('Admins only!', 403);
+  if (!smCan(D, SM.BADGES)) bad('You need the site mod power "Give and take badges" for that!', 403);
   const id = Number(m[1]);
   const u = await D.first('SELECT id, username FROM users WHERE id=?', id);
   if (!u) bad('No such person!', 404);

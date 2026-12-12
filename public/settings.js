@@ -558,7 +558,7 @@
     const draw = () => {
       nav.textContent = '';
       for (const [k, l] of tabs) nav.append(h('button', { class: cur === k ? 'on' : '', text: l, onclick: () => { cur = k; draw(); } }));
-      if (s.owner_id === S.me.id || S.admin) nav.append(h('button', { style: 'color:var(--danger)', text: 'Delete server', onclick: () => confirm('Delete ' + s.name + ' for everyone? This cannot be undone.') && guard(async () => { await api('DELETE', '/api/servers/' + s.id); m.close(); })() }));
+      if (s.owner_id === S.me.id || A.hasSM(8192)) nav.append(h('button', { style: 'color:var(--danger)', text: 'Delete server', onclick: () => confirm('Delete ' + s.name + ' for everyone? This cannot be undone.') && guard(async () => { await api('DELETE', '/api/servers/' + s.id); m.close(); })() }));
       pane.textContent = '';
       ({ overview, roles, emojis, members, invites, bans, automod, audit, reports: (el, sv) => window.PHM.serverReportsPane(el, sv) })[cur](pane, s);
     };
@@ -1062,7 +1062,7 @@
           if (myPerm(s, P.KICK)) acts.append(h('button', { class: 'btn sm', text: 'Remove', onclick: () => confirm('Remove ' + mem.display + '?') && guard(async () => { await api('DELETE', '/api/servers/' + s.id + '/members/' + mem.id); draw(); })() }));
           if (myPerm(s, P.BAN)) acts.append(h('button', { class: 'btn sm dng', text: 'Ban', onclick: () => { const why = prompt('Why are you banning ' + mem.display + '? (optional)'); if (why !== null) guard(async () => { await api('PUT', '/api/servers/' + s.id + '/bans/' + mem.id, { reason: why }); draw(); })(); } }));
         }
-        if (S.admin && mem.id !== S.me.id && window.PHM && window.PHM.banAccount) acts.append(h('button', { class: 'btn sm dng', text: 'Ban account…', title: 'Site admin: ban the whole account (and take over servers they own)', onclick: () => window.PHM.banAccount(mem, async (r) => { if (r && r.owned && r.owned.includes(s.name)) { s.owner_id = S.me.id; if (s.my) s.my.owner = true; } await A.loadMembers(s.id).catch(() => {}); draw(); }) }));
+        if (A.hasSM(4096) && mem.id !== S.me.id && window.PHM && window.PHM.banAccount) acts.append(h('button', { class: 'btn sm dng', text: 'Ban account…', title: 'Site admin: ban the whole account (and take over servers they own)', onclick: () => window.PHM.banAccount(mem, async (r) => { if (r && r.owned && r.owned.includes(s.name)) { s.owner_id = S.me.id; if (s.my) s.my.owner = true; } await A.loadMembers(s.id).catch(() => {}); draw(); }) }));
         f.append(h('div', { class: 'lrow', style: 'align-items:flex-start' }, avatar(mem, 'sm'), h('div', { class: 'g' }, h('b', { text: mem.nick || mem.display }), h('span', { class: 'muted', text: ' @' + mem.username + (mem.id === s.owner_id ? ' (owner)' : '') }), roleBox), acts));
       }
     };
@@ -1559,6 +1559,12 @@
   function deleteAccountBox() {
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Your password' });
     const who = h('input', { type: 'text', placeholder: 'Type your username: ' + S.me.username });
+    const arch = h('button', { class: 'btn', type: 'button', text: 'Archive my account', title: 'Closes your account like a deletion, but the Phosphor team keeps a copy they can restore', onclick: guard(async () => {
+      if (who.value.trim().toLowerCase() !== S.me.username.toLowerCase()) return toast('Type your username to confirm!', true);
+      if (!confirm('This closes your account: nobody can see it and you cannot sign in. The Phosphor team keeps a copy in an archive and can bring it back. Continue?')) return;
+      await api('POST', '/api/me/archive', { password: pw.value, confirm: who.value });
+      A.closeSocket(); location.href = '/';
+    }) });
     const go = h('button', { class: 'btn dng', type: 'button', text: 'Delete my account for good', onclick: guard(async () => {
       if (who.value.trim().toLowerCase() !== S.me.username.toLowerCase()) return toast('Type your username to confirm!', true);
       if (!confirm('This deletes your account, your profile, friends, notes and settings. Messages you sent stay but show a deleted user. This cannot be undone. Continue?')) return;
@@ -1566,7 +1572,7 @@
       A.closeSocket(); location.href = '/';
     }) });
     return h('div', { class: 'danger-zone', style: 'margin-top:26px;padding:14px;border:1px solid var(--danger);border-radius:14px' }, h('h4', { text: 'Delete my account', style: 'color:var(--danger);margin-top:0' }),
-      h('div', { class: 'muted', style: 'font-size:12.5px;margin-bottom:8px', text: 'Servers you own go to the member who has been there the longest, or disappear if nobody else is in them. This cannot be undone!' }), ...field('Password', pw), ...field('Confirm your username', who), h('div', { style: 'margin-top:10px' }, go));
+      h('div', { class: 'muted', style: 'font-size:12.5px;margin-bottom:8px', text: 'Delete removes everything for good. Archive hides your account the same way, but keeps a copy the Phosphor team can restore. Servers you own go to the member who has been there the longest, or disappear if nobody else is in them!' }), ...field('Password', pw), ...field('Confirm your username', who), h('div', { style: 'margin-top:10px;display:flex;gap:8px;flex-wrap:wrap' }, arch, go));
   }
   async function pSecurity(el) {
     const old = h('input', { type: 'password', autocomplete: 'current-password' });

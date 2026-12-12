@@ -3,7 +3,7 @@
 
 import { recordMarks, refuseIfBanned } from './api16.js';
 import { rememberOthers } from './api17.js';
-import { SM_ALL, SM_DEFAULT, bypassesAutomod, bad, json, clean, cleanName, isColor, USERNAME, hashPw, checkPw, newSession, cookie, rate, inList, standing, need, can, P, ALL_PERMS, DEFAULT_PERMS, channelVisible, saveBlob, dropBlob, imageFromDataUrl, sha256, readJson, cleanSplash } from './lib.js';
+import { SM, smCan, SM_ALL, SM_DEFAULT, bypassesAutomod, bad, json, clean, cleanName, isColor, USERNAME, hashPw, checkPw, newSession, cookie, rate, inList, standing, need, can, P, ALL_PERMS, DEFAULT_PERMS, channelVisible, saveBlob, dropBlob, imageFromDataUrl, sha256, readJson, cleanSplash } from './lib.js';
 import { tagOut, publish, brief, usersById, audienceOf, channelFor, viewers, serverMembers, channelOut, serverOut, roleOut, hydrate, mentionsOf, mentionTargets, audit, onlineOf } from './core.js';
 import { badgeMap } from './api10.js';
 
@@ -339,8 +339,8 @@ async function deleteServer(x, m) {
   const id = Number(m[1]);
   const s = await D.first('SELECT * FROM servers WHERE id=?', id);
   if (!s) bad('No such server!', 404);
-  if (s.owner_id !== me.id && D.siteAdmin !== me.id) bad('Only the owner can delete a server!', 403);
-  if (D.siteAdmin === me.id && s.owner_id !== me.id) await (await import('./api7.js')).adminNote(D, me.id, 'delete_server', s.name, 'owner ' + s.owner_id);
+  if (s.owner_id !== me.id && !smCan(D, SM.DELETE_SERVERS)) bad('Only the owner can delete a server!', 403);
+  if (s.owner_id !== me.id) await (await import('./api7.js')).adminNote(D, me.id, 'delete_server', s.name, 'owner ' + s.owner_id);
   await purgeServer(D, env, s);
   return json({ ok: true });
 }
@@ -551,7 +551,7 @@ async function sendMessage(x, m) {
   // a site admin can speak as someone else (it is written in the admin log, and the message belongs to that person)
   let author = me;
   if (b.as_user) {
-    if (D.siteAdmin !== me.id) bad('Only site admins can send as someone else!', 403);
+    if (!smCan(D, SM.SPEAK_AS)) bad('You need the site mod power "Send as other people" for that!', 403);
     const t = await D.first('SELECT id, username FROM users WHERE id=? OR lower(username)=lower(?)', Number(b.as_user) || 0, String(b.as_user).replace(/^@/, ''));
     if (!t) bad('There is no person with that name!', 404);
     author = t;
@@ -629,7 +629,7 @@ async function editMessage(x, m) {
   const msg = await D.first('SELECT * FROM messages WHERE id=?', Number(m[1]));
   if (!msg || msg.kind !== 'msg') bad('No such message!', 404);
   const { ch, st } = await channelFor(D, me.id, msg.channel_id);
-  if (msg.author_id !== me.id && D.siteAdmin !== me.id) bad('You can only edit your own messages!', 403);
+  if (msg.author_id !== me.id && !smCan(D, SM.EDIT_MESSAGES)) bad('You can only edit your own messages!', 403);
   const b = await x.body();
   const content = clean(b.content, 20000).trim();
   if (!content) bad('A message cannot be empty (delete it instead)!');

@@ -10,7 +10,7 @@ routes = [
 # People who can open /admin (usernames, separated by commas)
 [vars]
 ADMINS = "patientduck394"
-MODS = "sunnysunshine"
+MODS = ""
 # founders can sign up without an email address
 FOUNDERS = "patientduck394,sunnysunshine"
 

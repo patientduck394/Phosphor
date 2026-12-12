@@ -213,7 +213,7 @@ async function adminUsers(x) {
   needSM(x, SM.LOOKUP);   // site mods can look people up (suspend, ban and badges stay admin-only)
   const { D, url } = x;
   const q = '%' + String(url.searchParams.get('q') || '').replace(/[%_\\]/g, ' ').trim().toLowerCase() + '%';
-  const rows = await D.all('SELECT id, username, display, created, suspended, banned, suspend_reason, suspend_until, (CASE WHEN ?=1 THEN email ELSE \'\' END) AS email, (SELECT COUNT(*) FROM members m WHERE m.user_id=users.id) AS servers, (SELECT COUNT(*) FROM reports r WHERE r.target_user_id=users.id) AS reports FROM users WHERE lower(username) LIKE ? OR lower(display) LIKE ? ORDER BY suspended DESC, reports DESC, id DESC LIMIT 60', isAdminUser(x.env, x.me) ? 1 : 0, q, q);   // only site admins see email addresses
+  const rows = await D.all('SELECT id, username, display, created, suspended, banned, suspend_reason, suspend_until, (CASE WHEN ?=1 THEN email ELSE \'\' END) AS email, (SELECT COUNT(*) FROM members m WHERE m.user_id=users.id) AS servers, (SELECT COUNT(*) FROM reports r WHERE r.target_user_id=users.id) AS reports FROM users WHERE lower(username) LIKE ? OR lower(display) LIKE ? ORDER BY suspended DESC, reports DESC, id DESC LIMIT 60', smCan(x.D, SM.EMAILS) ? 1 : 0, q, q);   // email addresses are only for people with that power
   const admins = new Set(adminNames(x.env));
   return json({ users: (await Promise.all(rows.map(async (u) => ({ ...u, suspended: !!u.suspended, banned: !!u.banned, admin: admins.has(u.username.toLowerCase()), messages: (await D.first('SELECT COUNT(*) AS n FROM messages WHERE author_id=?', u.id)).n })))) });
 }

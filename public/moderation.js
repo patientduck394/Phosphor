@@ -29,7 +29,7 @@ const BAN_ASK = 'This also stops them from making new accounts on their device a
   };
 
   // what a site mod may do (the powers a site admin switched on); site admins may do all of it
-  const SMB = { REPORTS: 1, MESSAGES: 2, SERVERS: 4, DISCOVER: 8, LOOKUP: 16, LOG: 32, SUSPEND: 64, ADD_MEMBERS: 128, PRETEND_OWNER: 256 };
+  const SMB = { REPORTS: 1, MESSAGES: 2, SERVERS: 4, DISCOVER: 8, LOOKUP: 16, LOG: 32, SUSPEND: 64, ADD_MEMBERS: 128, PRETEND_OWNER: 256, SPEAK_AS: 512, EDIT_MESSAGES: 1024, BADGES: 2048, BAN: 4096, DELETE_SERVERS: 8192, ARCHIVES: 16384, EMAILS: 32768 };
   const smHas = (bit) => !!S.admin || ((S.modPerms || 0) & bit) === bit;
   // suspend for a chosen time: the reason and how long (minutes); 0 = until somebody lifts it
   const SUSP_FOR = [['15', '15 minutes'], ['60', '1 hour'], ['360', '6 hours'], ['1440', '1 day'], ['4320', '3 days'], ['10080', '1 week'], ['43200', '30 days'], ['0', 'Until I lift it']];
@@ -165,12 +165,12 @@ const BAN_ASK = 'This also stops them from making new accounts on their device a
     let tab = 'overview';
     const nav = h('div', { class: 'dtabs', style: 'margin-bottom:12px' });
     const body = h('div', {});
-    const TABS = [['overview', 'Overview'], ['reports', 'Reports'], ['people', 'People'], ['servers', 'Servers'], ['mods', 'Site mods'], ['log', 'Log']].filter((t) => !(S.mod && !S.admin && t[0] === 'mods')).filter((t) => S.admin || ({ reports: SMB.REPORTS, people: SMB.LOOKUP, servers: SMB.SERVERS, log: SMB.LOG })[t[0]] === undefined || smHas(({ reports: SMB.REPORTS, people: SMB.LOOKUP, servers: SMB.SERVERS, log: SMB.LOG })[t[0]]));   // site mods get everything except Site mods
+    const TABS = [['overview', 'Overview'], ['reports', 'Reports'], ['people', 'People'], ['servers', 'Servers'], ['archive', 'Archive'], ['mods', 'Site mods'], ['log', 'Log']].filter((t) => !(S.mod && !S.admin && t[0] === 'mods')).filter((t) => S.admin || ({ reports: SMB.REPORTS, people: SMB.LOOKUP, servers: SMB.SERVERS, log: SMB.LOG, archive: SMB.ARCHIVES })[t[0]] === undefined || smHas(({ reports: SMB.REPORTS, people: SMB.LOOKUP, servers: SMB.SERVERS, log: SMB.LOG, archive: SMB.ARCHIVES })[t[0]]));   // site mods get everything except Site mods
     const draw = () => {
       nav.textContent = '';
       for (const [k, l] of TABS) nav.append(h('button', { class: 'dtab' + (tab === k ? ' on' : ''), text: l, onclick: () => { tab = k; draw(); } }));
       body.textContent = '';
-      ({ overview: aOverview, reports: aReports, people: aPeople, servers: aServers, mods: aMods, log: aLog })[tab](body);
+      ({ overview: aOverview, reports: aReports, people: aPeople, servers: aServers, archive: aArchive, mods: aMods, log: aLog })[tab](body);
     };
     el.append(nav, body);
     draw();
@@ -196,7 +196,7 @@ const BAN_ASK = 'This also stops them from making new accounts on their device a
             : h('button', { class: 'btn sm dng', text: 'Suspend…', onclick: () => askSuspend(u, async (reason, minutes) => { await api('POST', '/api/admin/users/' + u.id + '/suspension', { suspended: true, reason, minutes }); load(); }) });
           const bbtn = h('button', { class: 'btn sm', type: 'button', text: 'Badges…', onclick: () => window.PHBG.manage(u, load) });
           list.append(h('div', { class: 'lrow' + (u.suspended ? ' ad-susp' : '') }, h('div', { class: 'g' }, h('b', { text: u.display }), window.PHBG ? window.PHBG.chips(u.id) : null, h('span', { class: 'muted', text: ' @' + u.username }), u.banned ? h('span', { class: 'rp-reason', text: 'Banned' }) : u.suspended ? h('span', { class: 'rp-reason', text: 'Suspended' }) : null,
-            h('div', { class: 'muted', text: u.servers + ' servers · ' + u.messages + ' messages · ' + u.reports + ' report' + (u.reports === 1 ? '' : 's') + ' about them' + (u.suspended && u.suspend_reason ? ' · ' + u.suspend_reason + leftText(u.suspend_until) : '') })), h('div', { style: 'display:flex;gap:6px;align-items:center' }, smHas(SMB.ADD_MEMBERS) && !u.banned ? h('button', { class: 'btn sm', type: 'button', text: 'Add to server…', onclick: () => addPerson(u) }) : null, S.admin ? bbtn : null, smHas(SMB.SUSPEND) || S.admin ? btn : null, S.admin ? banBtn : null)));   // ban and badges are for site admins; suspending and adding people to servers are site mod powers an admin can switch on
+            h('div', { class: 'muted', text: u.servers + ' servers · ' + u.messages + ' messages · ' + u.reports + ' report' + (u.reports === 1 ? '' : 's') + ' about them' + (u.email ? ' · ' + u.email : '') + (u.suspended && u.suspend_reason ? ' · ' + u.suspend_reason + leftText(u.suspend_until) : '') })), h('div', { style: 'display:flex;gap:6px;align-items:center' }, smHas(SMB.ADD_MEMBERS) && !u.banned ? h('button', { class: 'btn sm', type: 'button', text: 'Add to server…', onclick: () => addPerson(u) }) : null, smHas(SMB.BADGES) ? bbtn : null, smHas(SMB.SUSPEND) ? btn : null, smHas(SMB.BAN) ? banBtn : null)));   // ban and badges are for site admins; suspending and adding people to servers are site mod powers an admin can switch on
         }
         if (!r.users.length) list.append(h('div', { class: 'muted', text: 'Nobody found.' }));
       } catch (e) { list.append(h('div', { class: 'muted', text: e.message })); }
@@ -239,9 +239,26 @@ const BAN_ASK = 'This also stops them from making new accounts on their device a
     A.renderRail();
     return s;
   }
+  // accounts people closed with "Archive my account": a special folder for site staff, where they can be restored or deleted for good
+  async function aArchive(el) {
+    el.append(h('div', { class: 'muted', style: 'margin-bottom:10px', text: 'These accounts were closed by their owners. Nobody else can see them and they cannot sign in. Restoring brings the account back with its servers, friends and settings!' }));
+    const list = h('div', { class: 'ad-list' });
+    el.append(list);
+    const load = async () => {
+      list.textContent = '';
+      try {
+        const r = await api('GET', '/api/admin/archive');
+        if (!r.accounts.length) list.append(h('div', { class: 'muted', text: 'The archive is empty!' }));
+        for (const a of r.accounts) list.append(h('div', { class: 'lrow' }, h('div', { class: 'g' }, h('b', { text: a.display || a.username }), h('span', { class: 'muted', text: ' @' + a.username }), h('div', { class: 'muted', text: 'Archived ' + ago(a.archived) + ' · ' + a.servers + ' servers · ' + a.friends + ' friend entries' + (a.email ? ' · ' + a.email : '') + (a.bio ? ' · ' + a.bio : '') })),
+          h('div', { style: 'display:flex;gap:6px' }, h('button', { class: 'btn sm pri', text: 'Restore', onclick: guard(async () => { const x = await api('POST', '/api/admin/archive/' + a.id + '/restore'); toast('Restored @' + x.username + '!'); load(); }) }),
+            h('button', { class: 'btn sm dng', text: 'Delete for good', onclick: guard(async () => { if (!confirm('Delete the archived account @' + a.username + ' for good?')) return; await api('DELETE', '/api/admin/archive/' + a.id); toast('Deleted!'); load(); }) }))));
+      } catch (e) { list.append(h('div', { class: 'muted', text: e.message })); }
+    };
+    load();
+  }
   // site admins appoint site mods (they can run every server and handle reports, but cannot ban or suspend accounts)
   async function aMods(el) {
-    el.append(h('div', { class: 'muted', style: 'margin-bottom:10px', text: 'Site admins can do everything. Site mods can only do what you switch on for them below. They can never ban accounts, delete servers, give badges, speak as someone else, edit other people\'s messages or appoint other mods.' }));
+    el.append(h('div', { class: 'muted', style: 'margin-bottom:10px', text: 'Site admins can do everything. Site mods can only do what you switch on for them below. Only a site admin can appoint mods and change their powers!' }));
     const who = h('input', { type: 'text', placeholder: 'Username to make a site mod', maxlength: 40 });
     const list = h('div', { class: 'ad-list' });
     const load = async () => {
@@ -365,9 +382,9 @@ const BAN_ASK = 'This also stops them from making new accounts on their device a
       }
     }
     // ---- site admins ----
-    if (S.admin) {
+    if (smHas(SMB.LOOKUP)) {
       const box = h('div', { class: 'mv-row' }, h('span', { class: 'muted', text: 'Loading...' }));
-      grid.append(card('Site admin', 'Visible to site admins only.', box));
+      grid.append(card('Site staff', 'Visible to site staff only.', box));
       try {
         const r = await api('GET', '/api/admin/users?q=' + encodeURIComponent(user.username));
         const u = (r.users || []).find((x) => x.id === id);

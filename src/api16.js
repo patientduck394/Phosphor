@@ -3,7 +3,7 @@
 // (a fingerprint of the IP address, not the address itself). Banning someone copies their marks into a ban list, and sign-ups from a marked device, or from a marked
 // network (for 30 days, since networks are shared), are refused. Admins can see who else used the same device, and can lift a ban at any time.
 
-import { bad, json, clean, sha256 } from './lib.js';
+import { bad, json, clean, sha256, SM, smCan } from './lib.js';
 import { adminNote } from './api7.js';
 
 const adminNames = (env) => (env.ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -34,7 +34,7 @@ export async function refuseIfBanned(x) {
   }
 }
 
-function needAdmin(x) { if (!adminNames(x.env).includes(String(x.me.username).toLowerCase())) bad('Admins only!', 403); }
+function needAdmin(x) { if (!smCan(x.D, SM.BAN)) bad('You need the site mod power "Ban accounts" for that!', 403); }
 
 async function ban(x, m) {
   needAdmin(x);
@@ -42,6 +42,7 @@ async function ban(x, m) {
   const u = await D.first('SELECT id, username, banned FROM users WHERE id=?', id);
   if (!u) bad('No such person!', 404);
   if (id === me.id || adminNames(env).includes(u.username.toLowerCase())) bad('You cannot ban an admin!', 403);
+  if (!D.siteAdmin && ((env.MODS || '').split(',').map((s) => s.trim().toLowerCase()).includes(u.username.toLowerCase()) || (await D.first('SELECT 1 AS x FROM site_mods WHERE user_id=?', id)))) bad('Only a site admin can ban a site mod!', 403);
   const b = await x.body(), on = !!b.banned, reason = clean(b.reason, 200).trim();
   if (on) {
     if (reason.length < 3) bad('Write the reason for the ban (at least 3 letters)!');

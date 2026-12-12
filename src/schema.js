@@ -1,6 +1,8 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 32;
+export const SCHEMA_VERSION = 33;
 export const DDL = [
+  // version 33: accounts people closed with "Archive my account": hidden like a deleted account, but kept here (as one JSON snapshot) so a site mod with the Archived accounts power can restore them
+  "CREATE TABLE IF NOT EXISTS archived_accounts (id INTEGER PRIMARY KEY, username TEXT NOT NULL, display TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL, data TEXT NOT NULL)",
   // version 29: the Message Notebook (little Keydown notes that belong to a person, not a channel)
   'CREATE TABLE IF NOT EXISTS notebook (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, body TEXT NOT NULL DEFAULT \'\', pinned INTEGER NOT NULL DEFAULT 0, color TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL, updated INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS notebook_user ON notebook(user_id, pinned, updated)',

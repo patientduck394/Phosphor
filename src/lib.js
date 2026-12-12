@@ -130,7 +130,7 @@ export const P = {
   BYPASS_AUTOMOD: 1 << 20,
 };
 // what a site mod may do (a bit list the site admins set per mod); site admins can do all of it, plus what only admins do (ban, badges, appoint mods, speak as others...)
-export const SM = { REPORTS: 1, MESSAGES: 2, SERVERS: 4, DISCOVER: 8, LOOKUP: 16, LOG: 32, SUSPEND: 64, ADD_MEMBERS: 128, PRETEND_OWNER: 256 };
+export const SM = { REPORTS: 1, MESSAGES: 2, SERVERS: 4, DISCOVER: 8, LOOKUP: 16, LOG: 32, SUSPEND: 64, ADD_MEMBERS: 128, PRETEND_OWNER: 256, SPEAK_AS: 512, EDIT_MESSAGES: 1024, BADGES: 2048, BAN: 4096, DELETE_SERVERS: 8192, ARCHIVES: 16384, EMAILS: 32768 };
 export const SM_LIST = [
   [SM.REPORTS, 'Handle reports', 'See every report and close it'],
   [SM.MESSAGES, 'Remove messages', 'Take messages out of any server'],
@@ -141,6 +141,13 @@ export const SM_LIST = [
   [SM.SUSPEND, 'Suspend people', 'Suspend an account for a chosen time, or until it is lifted'],
   [SM.ADD_MEMBERS, 'Add people to servers', 'Put anyone into a server without an invite'],
   [SM.PRETEND_OWNER, 'Add as the owner', 'Make it look like the owner of the server invited them'],
+  [SM.SPEAK_AS, 'Send as other people', 'Write a message that belongs to someone else (it is written in the admin log)'],
+  [SM.EDIT_MESSAGES, 'Edit other people\'s messages', 'Change what someone else wrote'],
+  [SM.BADGES, 'Give and take badges', 'Hand out profile badges and take them back'],
+  [SM.BAN, 'Ban accounts', 'Ban an account and its device, see linked accounts'],
+  [SM.DELETE_SERVERS, 'Delete any server', 'Delete a server that belongs to someone else'],
+  [SM.ARCHIVES, 'Archived accounts', 'See the archive of accounts people closed, restore them or delete them for good'],
+  [SM.EMAILS, 'See email addresses', 'Read the email address of an account in the people list'],
 ];
 export const SM_ALL = Object.values(SM).reduce((a, b) => a | b, 0);
 export const SM_DEFAULT = SM.REPORTS | SM.MESSAGES | SM.SERVERS | SM.DISCOVER | SM.LOOKUP | SM.LOG;   // what mods could do before the list existed

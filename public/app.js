@@ -157,6 +157,8 @@
     const d = S.dms.find((c) => c.id === id);
     return d ? { ch: d, server: null } : null;
   };
+  // a site power from the site mod list (site admins have all of them)
+  const hasSM = (bit) => ((S.modPerms || 0) & bit) === bit;
   const myPerm = (server, bit) => !!server && (S.admin || S.mod || (server.my.perms & bit) === bit);   // site admins can do everything in every server
   const emojiById = (id) => S.emojis.find((e) => e.id === id);
   const nameOf = (m, serverId) => {
@@ -1566,7 +1568,7 @@
     const st = f && f.server;
     if (st && !thr && f.ch.type !== 'thread' && f.ch.type !== 'voice' && m.kind !== 'system') tools.append(ib('forum', 'Create thread', () => window.PHS.threadDialog(m)));
     tools.append(ib('star', 'Add to Favorites', (e) => window.PHF && window.PHF.pick(e, 'message', m.id)));
-    if (mine || S.admin) tools.append(ib('edit', S.admin && !mine ? 'Edit (site admin)' : 'Edit', () => { S.edit = m.id; renderMessages(); const t = $('#editarea'); if (t) t.focus(); }));
+    if (mine || hasSM(1024)) tools.append(ib('edit', !mine ? 'Edit (site power)' : 'Edit', () => { S.edit = m.id; renderMessages(); const t = $('#editarea'); if (t) t.focus(); }));
     if (!st || myPerm(st, P.MANAGE_MESSAGES)) tools.append(ib('pin', m.pinned ? 'Unpin' : 'Pin', guard(() => api(m.pinned ? 'DELETE' : 'PUT', '/api/messages/' + m.id + '/pin'))));
     if (mine || (st && myPerm(st, P.MANAGE_MESSAGES))) tools.append(ib('trash', 'Delete (hold Shift to skip the question)', (e) => deleteMessage(m, e)));
     const fresh = !S.seenMsg.has(m.id);
@@ -2005,12 +2007,12 @@
       { icon: 'clip', label: 'Share a file', run: () => up.click() },
       { icon: 'list', label: 'Create a poll', run: () => window.PHS.pollDialog(ch) },
       !server || myPerm(server, P.SPLASH) ? { icon: 'r_splash', label: 'Splash effects', run: () => splashPicker(plusBtn) } : null,
-      S.admin ? { icon: 'user', label: S.sendAs ? 'Sending as @' + S.sendAs + ' (change)' : 'Send as someone else (site admin)', run: () => sendAsDialog(ch) } : null,
+      hasSM(512) ? { icon: 'user', label: S.sendAs ? 'Sending as @' + S.sendAs + ' (change)' : 'Send as someone else (site power)', run: () => sendAsDialog(ch) } : null,
       { icon: 'r_sticker', label: 'Stickers', run: () => window.PHD && window.PHD.picker(plusBtn, ch, 'sticker') },
       { icon: 'r_gif', label: 'GIFs', run: () => window.PHD && window.PHD.picker(plusBtn, ch, 'gif') },
     ], e.currentTarget, (() => { const r = e.currentTarget.getBoundingClientRect(); return { x: r.left, y: r.top }; })()));
     plusBtn.classList.add('plus-btn');
-    const ta = h('textarea', { id: 'cin', rows: 1, maxlength: 20000, placeholder: (server ? 'Message #' + ch.name : 'Message @' + dmTitle) + (S.admin && S.sendAs ? ' (as @' + S.sendAs + ')' : ''), 'aria-label': 'Message' });
+    const ta = h('textarea', { id: 'cin', rows: 1, maxlength: 20000, placeholder: (server ? 'Message #' + ch.name : 'Message @' + dmTitle) + (hasSM(512) && S.sendAs ? ' (as @' + S.sendAs + ')' : ''), 'aria-label': 'Message' });
     ta.value = '';
     // syntax highlighting: a colored copy of the text sits behind the (see-through) box; it is repainted on every change, including ones made by code (emoji, autocomplete)
     const hl = h('div', { class: 'cin-hl', 'aria-hidden': 'true' });
@@ -2068,7 +2070,7 @@
       const spl = S.splash && (!server || myPerm(server, P.SPLASH)) ? S.splash.e + ':' + S.splash.c : '';
       S.splash = null;
       if (S.drawPend) S.drawPend();
-      const body = { content: text, files: S.files.map((f) => f.id), reply_to: S.reply ? S.reply.id : undefined, splash: spl || undefined, as_user: S.admin && S.sendAs ? S.sendAs : undefined };
+      const body = { content: text, files: S.files.map((f) => f.id), reply_to: S.reply ? S.reply.id : undefined, splash: spl || undefined, as_user: hasSM(512) && S.sendAs ? S.sendAs : undefined };
       ta.value = '';
       grow();
       if (S.drafts) delete S.drafts[ch.id];
@@ -2079,7 +2081,7 @@
       const tempId = 'p' + Date.now() + Math.random().toString(36).slice(2, 6);
       const pending = {
         id: tempId, pending: true, channel_id: ch.id, kind: 'msg', splash: spl, content: text, created: Date.now(), edited: false, pinned: false,
-        author: S.admin && S.sendAs ? { id: 0, username: S.sendAs, display: S.sendAs, color: null, avatar: null, bot: false } : { id: S.me.id, username: S.me.username, display: S.me.display || S.me.username, color: S.me.color, avatar: S.me.avatar || null, bot: false },
+        author: hasSM(512) && S.sendAs ? { id: 0, username: S.sendAs, display: S.sendAs, color: null, avatar: null, bot: false } : { id: S.me.id, username: S.me.username, display: S.me.display || S.me.username, color: S.me.color, avatar: S.me.avatar || null, bot: false },
         mentions: { users: [], roles: [], everyone: false }, files: S.files.map((f) => ({ id: f.id, name: f.name, mime: f.mime || '', size: f.size || 0 })), reactions: [], poll: null,
         reply: was.reply ? { id: was.reply.id, author: was.reply.author, content: was.reply.content, deleted: false } : null,
       };
@@ -2494,7 +2496,7 @@
     S.ws.send(JSON.stringify({ op: 'status', status: document.hidden && chosen === 'online' ? 'idle' : chosen }));   // only plain Online turns Idle when the tab is hidden
     if (!document.hidden && S.cur.channel) { ackChannel(S.cur.channel); renderSide(); }
   });
-  window.PHA = { tagEl, kdInline, renderRail, S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
+  window.PHA = { hasSM, tagEl, kdInline, renderRail, S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
   (async () => {
     try {
       await start();

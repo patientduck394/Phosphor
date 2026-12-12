@@ -100,40 +100,98 @@ async function addMember(x, m) {
   return json({ ok: true, user: brief(target) });
 }
 
-// ---------- deleting your own account ----------
-async function deleteAccount(x) {
+// ---------- deleting or archiving your own account ----------
+// Delete wipes the account. Archive hides it exactly like a deleted one (others see "Deleted user", it cannot sign in) but keeps one snapshot in archived_accounts,
+// which site mods with the "Archived accounts" power can see, restore or delete for good.
+async function closeAccount(x, archive) {
   const { D, me, env } = x;
   await rate(D, 'delacct:' + me.id, 5, 3600);
   const b = await x.body();
-  const row = await D.first('SELECT pw, username FROM users WHERE id=?', me.id);
+  const row = await D.first('SELECT * FROM users WHERE id=?', me.id);
   if (!row || !(await checkPw(String(b.password || ''), row.pw))) bad('That password does not match!', 401);
   if (String(b.confirm || '').trim().toLowerCase() !== row.username.toLowerCase()) bad('Type your username to confirm!');
-  if ((env.ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).includes(row.username.toLowerCase())) bad('Site admin accounts are set in the Worker settings, so they cannot be deleted here!', 403);
+  if ((env.ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).includes(row.username.toLowerCase())) bad('Site admin accounts are set in the Worker settings, so they cannot be ' + (archive ? 'archived' : 'deleted') + ' here!', 403);
   const id = me.id;
   // servers you own: they go to their longest-standing member, or disappear when nobody else is in them
   for (const s of await D.all('SELECT * FROM servers WHERE owner_id=?', id)) {
     const next = await D.first('SELECT user_id FROM members WHERE server_id=? AND user_id!=? ORDER BY joined LIMIT 1', s.id, id);
     if (next) {
       await D.run('UPDATE servers SET owner_id=? WHERE id=?', next.user_id, s.id);
-      await sys({ D, me, env }, s.id, 'The owner deleted their account, so this server now belongs to a member who has been here the longest.').catch(() => {});
+      await sys({ D, me, env }, s.id, 'The owner closed their account, so this server now belongs to a member who has been here the longest.').catch(() => {});
     } else await purgeServer(D, env, s);
   }
   const audience = await audienceOf(D, id);
-  const pics = (await D.all('SELECT blob_id FROM avatar_pics WHERE user_id=?', id)).map((r) => r.blob_id);
-  const u = await D.first('SELECT avatar FROM users WHERE id=?', id);
+  if (archive) {
+    const snap = {
+      user: row,
+      members: await D.all('SELECT * FROM members WHERE user_id=?', id), roles: await D.all('SELECT server_id, role_id FROM member_roles WHERE user_id=?', id),
+      friends: await D.all('SELECT user_id, other_id, state, created FROM friends WHERE user_id=? OR other_id=?', id, id), dms: (await D.all('SELECT channel_id FROM dm_members WHERE user_id=?', id)).map((r) => r.channel_id),
+    };
+    await D.run('INSERT INTO archived_accounts(id, username, display, email, created, archived, data) VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data, archived=excluded.archived, username=excluded.username, display=excluded.display, email=excluded.email', id, row.username, row.display || '', row.email || '', row.created || 0, Date.now(), JSON.stringify(snap));
+  }
+  const pics = archive ? [] : (await D.all('SELECT blob_id FROM avatar_pics WHERE user_id=?', id)).map((r) => r.blob_id);
   const q = (sql, ...a) => D.stmt(sql, ...a);
-  await D.batch([
+  const stmts = [
     q('DELETE FROM sessions WHERE user_id=?', id), q('DELETE FROM member_roles WHERE user_id=?', id), q('DELETE FROM members WHERE user_id=?', id),
-    q('DELETE FROM friends WHERE user_id=? OR other_id=?', id, id), q('DELETE FROM settings WHERE user_id=?', id), q('DELETE FROM muted WHERE user_id=?', id), q('DELETE FROM reads WHERE user_id=?', id),
-    q('DELETE FROM notebook WHERE user_id=?', id), q('DELETE FROM saved WHERE user_id=?', id), q('DELETE FROM favs WHERE user_id=?', id), q('DELETE FROM fav_cats WHERE user_id=?', id), q('DELETE FROM library WHERE user_id=?', id),
-    q('DELETE FROM reactions WHERE user_id=?', id), q('DELETE FROM poll_votes WHERE user_id=?', id), q('DELETE FROM event_interest WHERE user_id=?', id), q('DELETE FROM user_notes WHERE user_id=? OR target_id=?', id, id),
-    q('DELETE FROM dm_members WHERE user_id=?', id), q('DELETE FROM voice_states WHERE user_id=?', id), q('DELETE FROM avatar_pics WHERE user_id=?', id), q('DELETE FROM site_mods WHERE user_id=?', id),
-    q('UPDATE discover SET owner_id=0 WHERE owner_id=?', id), q('DELETE FROM users WHERE id=?', id),
-  ]);
-  for (const bl of [u && u.avatar, ...pics]) if (bl) await dropBlob(D, bl).catch(() => {});
+    q('DELETE FROM friends WHERE user_id=? OR other_id=?', id, id), q('DELETE FROM muted WHERE user_id=?', id), q('DELETE FROM dm_members WHERE user_id=?', id), q('DELETE FROM voice_states WHERE user_id=?', id),
+    q('DELETE FROM site_mods WHERE user_id=?', id), q('DELETE FROM users WHERE id=?', id),
+  ];
+  if (!archive) stmts.push(q('DELETE FROM settings WHERE user_id=?', id), q('DELETE FROM reads WHERE user_id=?', id), q('DELETE FROM notebook WHERE user_id=?', id), q('DELETE FROM saved WHERE user_id=?', id), q('DELETE FROM favs WHERE user_id=?', id), q('DELETE FROM fav_cats WHERE user_id=?', id), q('DELETE FROM library WHERE user_id=?', id), q('DELETE FROM reactions WHERE user_id=?', id), q('DELETE FROM poll_votes WHERE user_id=?', id), q('DELETE FROM event_interest WHERE user_id=?', id), q('DELETE FROM user_notes WHERE user_id=? OR target_id=?', id, id), q('DELETE FROM avatar_pics WHERE user_id=?', id), q('UPDATE discover SET owner_id=0 WHERE owner_id=?', id));
+  await D.batch(stmts);
+  if (!archive) for (const bl of [row.avatar, ...pics]) if (bl) await dropBlob(D, bl).catch(() => {});
   await publish(env, audience, 'user_gone', { user_id: id }).catch(() => {});
   try { await env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/kick', { method: 'POST', body: JSON.stringify({ uid: id }) }); } catch (e) { /* fine */ }
-  return json({ ok: true }, 200, { 'set-cookie': 'sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' });
+  return json({ ok: true, archived: !!archive }, 200, { 'set-cookie': 'sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' });
+}
+const deleteAccount = (x) => closeAccount(x, false);
+const archiveAccount = (x) => closeAccount(x, true);
+
+// ---------- the archive, for site mods ----------
+function needBit(x, bit, what) { if (!smCan(x.D, bit)) bad('You need the site mod power "' + what + '" for that!', 403); }
+async function listArchive(x) {
+  needBit(x, SM.ARCHIVES, 'Archived accounts');
+  const { D } = x;
+  const showMail = smCan(D, SM.EMAILS);
+  const rows = await D.all('SELECT id, username, display, email, created, archived, data FROM archived_accounts ORDER BY archived DESC LIMIT 300');
+  return json({ accounts: rows.map((r) => { let d = {}; try { d = JSON.parse(r.data); } catch (e) { d = {}; } return { id: r.id, username: r.username, display: r.display, email: showMail ? r.email : '', created: r.created, archived: r.archived, servers: (d.members || []).length, friends: (d.friends || []).length, bio: d.user ? String(d.user.bio || '').slice(0, 120) : '' }; }) });
+}
+async function restoreArchived(x, m) {
+  needBit(x, SM.ARCHIVES, 'Archived accounts');
+  const { D, me } = x, id = Number(m[1]);
+  const row = await D.first('SELECT * FROM archived_accounts WHERE id=?', id);
+  if (!row) bad('That archived account is gone!', 404);
+  let d; try { d = JSON.parse(row.data); } catch (e) { bad('That archive entry is damaged!', 500); }
+  const u = d.user || {};
+  let username = row.username;
+  if (await D.first('SELECT 1 AS x FROM users WHERE lower(username)=lower(?)', username)) username = (username + '_' + id).slice(0, 32);
+  let email = row.email || '';
+  if (email && (await D.first('SELECT 1 AS x FROM users WHERE lower(email)=?', email.toLowerCase()))) email = '';
+  const cols = Object.keys(u).filter((k) => /^[a-z_]+$/.test(k));
+  const vals = cols.map((k) => (k === 'username' ? username : k === 'email' ? email : k === 'suspended' ? 0 : k === 'tag_server' ? null : u[k]));
+  await D.run(`INSERT INTO users(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`, ...vals);
+  for (const mb of d.members || []) {
+    if (!(await D.first('SELECT 1 AS x FROM servers WHERE id=?', mb.server_id))) continue;
+    const mc = Object.keys(mb).filter((k) => /^[a-z_]+$/.test(k));
+    await D.run(`INSERT OR IGNORE INTO members(${mc.join(',')}) VALUES(${mc.map(() => '?').join(',')})`, ...mc.map((k) => mb[k])).catch(() => {});
+  }
+  for (const r of d.roles || []) if (await D.first('SELECT 1 AS x FROM roles WHERE id=?', r.role_id)) await D.run('INSERT OR IGNORE INTO member_roles(server_id,user_id,role_id) VALUES(?,?,?)', r.server_id, id, r.role_id).catch(() => {});
+  for (const f of d.friends || []) { const other = f.user_id === id ? f.other_id : f.user_id; if (await D.first('SELECT 1 AS x FROM users WHERE id=?', other)) await D.run('INSERT OR IGNORE INTO friends(user_id,other_id,state,created) VALUES(?,?,?,?)', f.user_id, f.other_id, f.state, f.created).catch(() => {}); }
+  for (const c of d.dms || []) if (await D.first('SELECT 1 AS x FROM channels WHERE id=?', c)) await D.run('INSERT OR IGNORE INTO dm_members(channel_id,user_id) VALUES(?,?)', c, id).catch(() => {});
+  await D.run('DELETE FROM archived_accounts WHERE id=?', id);
+  await adminNote(D, me.id, 'archive_restore', '@' + username, username !== row.username ? 'name was taken, restored as ' + username : '').catch(() => {});
+  return json({ ok: true, username });
+}
+async function dropArchived(x, m) {
+  needBit(x, SM.ARCHIVES, 'Archived accounts');
+  const { D, me } = x, id = Number(m[1]);
+  const row = await D.first('SELECT * FROM archived_accounts WHERE id=?', id);
+  if (!row) bad('That archived account is gone!', 404);
+  let d = {}; try { d = JSON.parse(row.data); } catch (e) { d = {}; }
+  const u = d.user || {};
+  await D.batch([D.stmt('DELETE FROM archived_accounts WHERE id=?', id), D.stmt('DELETE FROM settings WHERE user_id=?', id), D.stmt('DELETE FROM notebook WHERE user_id=?', id), D.stmt('DELETE FROM saved WHERE user_id=?', id), D.stmt('DELETE FROM favs WHERE user_id=?', id), D.stmt('DELETE FROM fav_cats WHERE user_id=?', id), D.stmt('DELETE FROM library WHERE user_id=?', id), D.stmt('DELETE FROM avatar_pics WHERE user_id=?', id)]);
+  if (u.avatar) await dropBlob(D, u.avatar).catch(() => {});
+  await adminNote(D, me.id, 'archive_delete', '@' + row.username, '').catch(() => {});
+  return json({ ok: true });
 }
 
 export const routes19 = [
@@ -141,4 +199,8 @@ export const routes19 = [
   ['PUT', /^\/api\/me\/tag$/, wearTag],
   ['POST', /^\/api\/servers\/(\d+)\/add-member$/, addMember],
   ['POST', /^\/api\/me\/delete$/, deleteAccount],
+  ['POST', /^\/api\/me\/archive$/, archiveAccount],
+  ['GET', /^\/api\/admin\/archive$/, listArchive],
+  ['POST', /^\/api\/admin\/archive\/(\d+)\/restore$/, restoreArchived],
+  ['DELETE', /^\/api\/admin\/archive\/(\d+)$/, dropArchived],
 ];
