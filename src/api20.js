@@ -1,7 +1,7 @@
 // Phosphor API, part 20: Apps (bots written in BotScript, see botscript.js). People make an app, write its script, and install it in the servers they manage.
 // An app is a member of the server (a user with bot=1). When something happens (a message, a reaction, someone joining) the script runs once, writes down what it wants
 // done, and the actions below are carried out, each one checked against what the app was allowed to do when it was installed.
-import { bad, json, clean, cleanName, rate, standing, need, can, P, hex, SM, smCan } from './lib.js';
+import { bad, json, clean, cleanName, rate, standing, need, can, P, hex, SM, smCan, saveBlob } from './lib.js';
 import { publish, brief, usersById, viewers, serverMembers, hydrate, audit } from './core.js';
 import { leaveVoice } from './api3.js';
 import { runBot, checkBot, linksIn, literalsIn, LIMITS, PERMS } from './botscript.js';
@@ -62,6 +62,16 @@ async function shareDesign(env, doc, IMG) {
   return PALLY_BASE + '#/v/' + j.id + '.' + j.view;
 }
 
+// a design drawn to a PNG picture by Pally (its own browser draws it, so chips, effects and fonts look just like in Pally)
+async function renderDesign(env, doc, IMG, page) {
+  if (!env.PALLY || !env.BOT_SECRET) throw new Error('Pally is not connected here!');
+  const r = await env.PALLY.fetch('https://pally/api/render', { method: 'POST', headers: { 'x-bot-secret': env.BOT_SECRET, 'content-type': 'application/json' }, body: JSON.stringify({ doc, IMG, page: page || 0 }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The picture could not be drawn!'); }
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (bytes.length < 100 || bytes.length > 5 * 1024 * 1024) throw new Error('The picture came out the wrong size!');
+  return bytes;
+}
+
 // everything a run needs that has to be fetched first (the script itself cannot wait for the network)
 async function prepare(env, D, bot, sid, event) {
   const kvRows = await D.all('SELECT k, v FROM bot_kv WHERE bot_id=? AND server_id=? LIMIT 200', bot.id, sid);
@@ -117,9 +127,10 @@ async function execActions(env, D, bot, inst, event, run) {
     if (!m || m.sid !== sid) throw new Error('That message is not in this server!');
     return m;
   };
-  const post = async (ch, content, replyTo) => {
+  const post = async (ch, content, replyTo, fileBlob) => {
     try { await rate(D, 'bot:' + bot.id + ':' + ch.id, 30, 60); } catch (e) { throw new Error('This app is sending too fast, slow down!'); }
     const row = await D.first('INSERT INTO messages(channel_id, author_id, content, reply_to, created) VALUES(?,?,?,?,?) RETURNING *', ch.id, bot.user_id, content, replyTo || null, Date.now());
+    if (fileBlob) await D.run('INSERT INTO msg_files(message_id,blob_id,name,mime,size) VALUES(?,?,?,?,?)', row.id, fileBlob.id, fileBlob.name, 'image/png', fileBlob.size);
     await D.run('UPDATE channels SET last_message=? WHERE id=?', row.id, ch.id);
     const [out] = await hydrate(D, [row], 0);
     await publish(env, await viewers(D, ch), 'message_create', { message: out, channel_id: ch.id, server_id: sid, mention_targets: [] });
@@ -143,9 +154,21 @@ async function execActions(env, D, bot, inst, event, run) {
         if (a.k === 'design' && !perms.has('designs')) throw new Error('This app was not given the designs power!');
         const ch = await findChannel(D, sid, a.channel, event.channel_id || inst.system_channel);
         if (!ch) throw new Error('I could not find a text channel to send to!');
-        let text = a.text;
-        if (a.k === 'design') { const link = await shareDesign(env, a.doc, a.IMG); text = (a.text ? a.text + '\n' : '') + link; }
-        refs[a.ref] = await post(ch, text, a.reply_to);
+        let text = a.text, fileBlob = null;
+        if (a.k === 'design') {
+          const note = [];
+          if (a.mode !== 'link') {
+            try {
+              const bytes = await renderDesign(env, a.doc, a.IMG, a.page);
+              const id = await saveBlob(D, { kind: 'file', mime: 'image/png', name: 'design.png', owner: bot.user_id, bytes });
+              fileBlob = { id, name: 'design.png', size: bytes.length };
+            } catch (e) { errors.push('design picture: ' + (e && e.message ? e.message : e) + ' (sent the link instead)'); a.mode = 'link'; }
+          }
+          if (a.mode !== 'image') note.push(await shareDesign(env, a.doc, a.IMG));
+          text = [a.text, ...note].filter(Boolean).join('\n');
+          if (!text && !fileBlob) text = 'A Pally design';
+        }
+        refs[a.ref] = await post(ch, text, a.reply_to, fileBlob);
       } else if (a.k === 'react') {
         if (!perms.has('react')) throw new Error('This app was not given the react power!');
         const m = await resolveMsg(a.target), ch = await chOfMsg(m);
@@ -200,7 +223,7 @@ async function execActions(env, D, bot, inst, event, run) {
         await publish(env, [u.id], 'server_delete', { server_id: sid });
         await publish(env, await serverMembers(D, sid), 'member_remove', { server_id: sid, user_id: u.id });
       }
-    } catch (e) { errors.push(a.k + ': ' + (e && e.message ? e.message : e)); }
+    } catch (e) { console.error('apps: action failed', a.k, e && e.stack ? e.stack : e); errors.push(a.k + ': ' + (e && e.message ? e.message : e)); }
   }
   return errors;
 }
@@ -232,9 +255,9 @@ export async function runBotsFor(env, D, event) {
         }
         await logs(D, bot.id, event.server_id, 'error', out.concat(bad2));
         await logs(D, bot.id, event.server_id, 'info', run.logs);
-      } catch (e) { await logs(D, bot.id, event.server_id, 'error', 'The app could not run: ' + (e && e.message ? e.message : e)).catch(() => {}); }
+      } catch (e) { console.error('apps: could not run', e && e.stack ? e.stack : e); await logs(D, bot.id, event.server_id, 'error', 'The app could not run: ' + (e && e.message ? e.message : e)).catch(() => {}); }
     }
-  } catch (e) { /* an app never breaks the chat */ }
+  } catch (e) { console.error('apps: a run failed', e && e.stack ? e.stack : e); /* an app never breaks the chat */ }
 }
 
 // ---------- routes ----------
@@ -383,7 +406,7 @@ async function testBot(x, m) {
   if (names.length) for (const r of await D.all(`SELECT name, doc, imgs FROM bot_designs WHERE bot_id=? AND name IN (${names.map(() => '?').join(',')}) LIMIT 8`, b.id, ...names)) { try { designs[r.name] = { doc: JSON.parse(r.doc), IMG: JSON.parse(r.imgs || '{}') }; } catch (e) { /* skip */ } }
   const recent = type === 'message' ? [{ id: 1, content: text, author: me.username, author_name: me.display || me.username, author_id: me.id, is_bot: false, mine: false }] : [];
   const run = runBot({ code, event, info: { bot: b.name, server: { id: 0, name: 'Test server' }, channel: { id: 0, name: 'test' }, prefix: '!' }, kv: {}, designs, pally, recent });
-  const show = run.actions.map((a) => (a.k === 'design' ? { k: 'design', text: a.text, note: 'a Pally design (' + a.doc.pages.length + ' page' + (a.doc.pages.length === 1 ? '' : 's') + ')' } : { ...a }));
+  const show = run.actions.map((a) => (a.k === 'design' ? { k: 'design', text: a.text, note: (a.mode === 'link' ? 'a permanent Pally link' : a.mode === 'both' ? 'a PNG picture of a Pally design and its link' : 'a PNG picture of a Pally design') } : { ...a }));
   return json({ error: run.error, actions: show, logs: run.logs, saved: Object.keys(run.saved), kv: run.kv });
 }
 // a permanent view link to one of the app's own saved designs

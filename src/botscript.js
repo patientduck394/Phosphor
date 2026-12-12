@@ -230,14 +230,18 @@ export function runBot(input) {
     saved[name] = { doc: JSON.parse(JSON.stringify(d.__entry.doc)), IMG: d.__entry.IMG };
     d.name = name; return null;
   };
-  g.send_design = (...a) => {        // posts the design in the chat as a permanent Pally view link
-    const [pos, kw] = kwargs(a), d = pos[0];
+  // send_design(d, text="") posts the design as a PNG picture. mode="link" posts a permanent Pally view link instead, mode="both" posts the picture and the link
+  const sendDesign = (d, text, channel, mode) => {
     if (!d || !d.__entry) throw new Error('send_design needs a design!');
+    mode = String(mode || 'image').toLowerCase();
+    if (!['image', 'link', 'both'].includes(mode)) throw new Error('mode is one of image, link or both!');
     checkDoc(d.__entry.doc);
-    const r = push({ k: 'design', ref: ref(), doc: JSON.parse(JSON.stringify(d.__entry.doc)), IMG: d.__entry.IMG, text: clip(kw.text !== undefined ? kw.text : pos[1] || '', 1500), channel: kw.channel !== undefined ? kw.channel : null });
+    const r = push({ k: 'design', ref: ref(), mode, page: d.__entry.page || 0, doc: JSON.parse(JSON.stringify(d.__entry.doc)), IMG: d.__entry.IMG, text: clip(text || '', 1500), channel: channel === undefined ? null : channel });
     addRecent(r.ref, r.text || 'A Pally design');
     return r.ref;
   };
+  g.send_design = (...a) => { const [pos, kw] = kwargs(a); return sendDesign(pos[0], kw.text !== undefined ? kw.text : pos[1], kw.channel, kw.mode); };
+  g.send_design_link = (...a) => { const [pos, kw] = kwargs(a); return sendDesign(pos[0], kw.text !== undefined ? kw.text : pos[1], kw.channel, 'link'); };
 
   // ---- run the script, then the handlers that match ----
   try {
