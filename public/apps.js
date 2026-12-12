@@ -66,6 +66,7 @@ html body .ap-ed,html body .ap-ed *,html body .ap-gut,html body .ap-act,html bod
 .ap-ed textarea::selection{background:rgba(0,229,255,.28);color:transparent}
 .ap-gut{position:absolute;left:0;top:0;bottom:0;width:40px;padding:14px 8px 14px 0;box-sizing:border-box;text-align:right;color:#6f8791;opacity:.7;font:12.5px/1.6 ${MONO};background:#08100f12;background:rgba(0,0,0,.25);border-right:1px solid rgba(255,255,255,.07);overflow:hidden;white-space:pre;pointer-events:none;user-select:none}
 .ap-c{color:#6f8c96;font-style:italic}.ap-meta{color:#ffb454;font-style:normal;font-weight:600}.ap-s{color:#9be29f}.ap-i{color:#e6a6f5}.ap-n{color:#ffb26b}.ap-k{color:#d99cf7;font-weight:600}.ap-b{color:#ffb26b;font-weight:600}.ap-f{color:#7cc4ff;font-weight:700}.ap-fc{color:#7cc4ff}.ap-bi{color:#5fe0ef}.ap-g{color:#ff9b3d;font-weight:600}.ap-d{color:#e6a6f5;font-weight:600}
+.ap-pic{width:76px;height:76px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;font-weight:800;font-size:26px;color:#fff;border:3px solid var(--line)}.ap-pic img{width:100%;height:100%;object-fit:cover}
 .ap-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg3);color:var(--dim);cursor:pointer;user-select:none}
 .ap-chip.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent);color:var(--text)}
 .ap-chip.lic{background:rgba(52,211,153,.15);border-color:transparent;color:#34d399;cursor:default}
@@ -140,6 +141,7 @@ html body .ap-ed,html body .ap-ed *,html body .ap-gut,html body .ap-act,html bod
 <dt><code>new_design(w, h, color)</code> <code>load_design(link)</code> <code>my_design(name)</code></dt><dd>Pally designs. <code>load_design</code> makes a private copy of the design behind a Pally view link (write the link in the script, or send it in the message), so you never change the original.</dd>
 <dt><code>d.add_text(text, x, y, w, size, color=..)</code> <code>d.add_shape(kind, x, y, w, h, fill)</code> <code>d.elements()</code> <code>d.find(id_or_name)</code> <code>d.edit(id, fill=..)</code> <code>d.set_text(id, text)</code> <code>d.remove(id)</code> <code>d.background(color)</code></dt><dd>Work on the app's own copy of a design.</dd>
 <dt><code>send_design(d, text="...")</code> <code>save_design(d, "name")</code></dt><dd><code>send_design</code> posts the design as a <b>PNG picture</b> (drawn by Pally, so it looks just like it does in Pally). Add <code>mode="link"</code> (or use <code>send_design_link(d)</code>) to post a permanent Pally view link instead, or <code>mode="both"</code> for the picture and the link. <code>save_design</code> keeps the design for later in the app's own Pally.</dd>
+<dt><code>set_name(text)</code> <code>set_bio(text)</code> <code>set_status(text)</code> <code>set_color("#ff9b3d")</code> <code>set_avatar(design)</code> <code>remove_avatar()</code> <code>set_profile(name=..., bio=...)</code></dt><dd>Change the app's own profile in every server it is in. <code>set_avatar</code> draws a design (a square one looks best) as the profile picture. At most 12 profile changes per hour.</dd>
 <dt><code>randint(a, b)</code> <code>choice(list)</code> <code>shuffle(list)</code> <code>now()</code> <code>today()</code> <code>timestamp()</code> <code>log(text)</code></dt><dd>Helpers. <code>log</code> shows in the app's log.</dd>` }),
     h('p', { html: 'An app can do up to ' + 25 + ' things per event and never answers other apps. A script that runs too long is stopped.' }));
 
@@ -191,6 +193,30 @@ html body .ap-ed,html body .ap-ed *,html body .ap-gut,html body .ap-act,html bod
         b.license ? h('span', { class: 'ap-chip lic', text: b.license }) : h('span', { class: 'ap-chip', text: 'No license line yet', title: 'Add # @license = Unlicense at the top' }),
         h('span', { class: 'grow' }), stat,
         h('button', { class: 'btn pri', type: 'button', text: 'Save', onclick: save })));
+      // the profile of the app (it shows in every server the app is in)
+      const prof = d.profile || {};
+      let pic; // undefined = leave it, null = take it off, text = a new picture
+      const picBox = h('div', { class: 'ap-pic' });
+      const drawPic = () => {
+        picBox.textContent = ''; picBox.style.background = '';
+        if (pic) picBox.append(h('img', { src: pic, alt: '' }));
+        else if (pic === undefined && prof.avatar) picBox.append(h('img', { src: '/api/blob/' + prof.avatar, alt: '' }));
+        else { picBox.style.background = color.value; picBox.textContent = (name.value || '?').slice(0, 2).toUpperCase(); }
+      };
+      const color = h('input', { type: 'color', value: prof.color || '#2dd4bf', 'data-nodirty': '1', style: 'width:54px;height:38px;padding:2px;border-radius:10px;border:1px solid var(--line);background:transparent', oninput: () => drawPic() });
+      const file = h('input', { type: 'file', accept: 'image/*', style: 'display:none', 'data-nodirty': '1', onchange: () => {
+        const f = file.files[0]; file.value = ''; if (!f) return;
+        const img = new Image(), url = URL.createObjectURL(f);
+        img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), k = Math.max(256 / img.width, 256 / img.height); x.drawImage(img, (256 - img.width * k) / 2, (256 - img.height * k) / 2, img.width * k, img.height * k); URL.revokeObjectURL(url); pic = c.toDataURL('image/png'); drawPic(); };
+        img.onerror = () => toast('I could not read that picture!', true); img.src = url;
+      } });
+      const bio = h('textarea', { class: 'ap-in', rows: 2, maxlength: 300, placeholder: 'A short bio people see on its profile', 'data-nodirty': '1', text: prof.bio || '' });
+      const stat2 = h('input', { class: 'ap-in', maxlength: 100, placeholder: 'Status, like "Rolling dice"', value: prof.status_text || '', 'data-nodirty': '1' });
+      const saveProf = async () => { try { const body = { name: name.value, bio: bio.value, status: stat2.value, color: color.value }; if (pic !== undefined) body.avatar = pic; await api('PUT', '/api/bots/' + b.id + '/profile', body); toast('Profile saved!'); await load(b.id); } catch (e) { toast(e.message || 'That did not work!', true); } };
+      drawPic(); name.addEventListener('input', () => { if (pic === undefined && !prof.avatar) drawPic(); });
+      main.append(h('div', { class: 'ap-card' }, h('h4', { text: 'Profile' }), h('div', { class: 'ap-row' }, picBox, h('div', { class: 'ap-row' }, h('button', { class: 'btn', type: 'button', text: 'Upload a picture', onclick: () => file.click() }), file, h('button', { class: 'btn', type: 'button', text: 'Remove picture', onclick: () => { pic = null; drawPic(); } }), h('span', { class: 'ap-doc', text: 'Color' }), color)),
+        h('div', { class: 'ap-lab', text: 'Bio' }), bio, h('div', { class: 'ap-lab', text: 'Status' }), stat2,
+        h('div', { class: 'ap-row' }, h('button', { class: 'btn pri', type: 'button', text: 'Save profile', onclick: saveProf }), h('span', { class: 'ap-doc', text: 'The name above is part of the profile. A script can change all of this too: set_name, set_bio, set_status, set_color and set_avatar!' }))));
       main.append(h('div', {}, h('div', { class: 'ap-lab', text: 'Script (BotScript)' }), ed.el));
       // test run
       const res = h('div', { class: 'ap-card', style: 'display:none' });

@@ -1,8 +1,8 @@
 // Phosphor API, part 20: Apps (bots written in BotScript, see botscript.js). People make an app, write its script, and install it in the servers they manage.
 // An app is a member of the server (a user with bot=1). When something happens (a message, a reaction, someone joining) the script runs once, writes down what it wants
 // done, and the actions below are carried out, each one checked against what the app was allowed to do when it was installed.
-import { bad, json, clean, cleanName, rate, standing, need, can, P, hex, SM, smCan, saveBlob } from './lib.js';
-import { publish, brief, usersById, viewers, serverMembers, hydrate, audit } from './core.js';
+import { bad, json, clean, cleanName, rate, standing, need, can, P, hex, SM, smCan, saveBlob, dropBlob, imageFromDataUrl } from './lib.js';
+import { publish, brief, usersById, viewers, serverMembers, hydrate, audit, audienceOf } from './core.js';
 import { leaveVoice } from './api3.js';
 import { runBot, checkBot, linksIn, literalsIn, LIMITS, PERMS } from './botscript.js';
 
@@ -63,9 +63,9 @@ async function shareDesign(env, doc, IMG) {
 }
 
 // a design drawn to a PNG picture by Pally (its own browser draws it, so chips, effects and fonts look just like in Pally)
-async function renderDesign(env, doc, IMG, page) {
+async function renderDesign(env, doc, IMG, page, max) {
   if (!env.PALLY || !env.BOT_SECRET) throw new Error('Pally is not connected here!');
-  const r = await env.PALLY.fetch('https://pally/api/render', { method: 'POST', headers: { 'x-bot-secret': env.BOT_SECRET, 'content-type': 'application/json' }, body: JSON.stringify({ doc, IMG, page: page || 0 }) });
+  const r = await env.PALLY.fetch('https://pally/api/render', { method: 'POST', headers: { 'x-bot-secret': env.BOT_SECRET, 'content-type': 'application/json' }, body: JSON.stringify({ doc, IMG, page: page || 0, max: max || 1600 }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The picture could not be drawn!'); }
   const bytes = new Uint8Array(await r.arrayBuffer());
   if (bytes.length < 100 || bytes.length > 5 * 1024 * 1024) throw new Error('The picture came out the wrong size!');
@@ -112,6 +112,35 @@ async function memberByRef(D, sid, ref) {
   return Number.isInteger(num) && num > 0
     ? D.first('SELECT u.id, u.username, u.bot FROM users u JOIN members m ON m.user_id=u.id AND m.server_id=? WHERE u.id=?', sid, num)
     : D.first('SELECT u.id, u.username, u.bot FROM users u JOIN members m ON m.user_id=u.id AND m.server_id=? WHERE lower(u.username)=lower(?)', sid, key);
+}
+
+// change an app's own profile: name, bio, status, color and picture. pic: undefined = leave it, null = take it off, bytes = a new picture
+export async function applyBotProfile(env, D, bot, p) {
+  await rate(D, 'botprofile:' + bot.id, 12, 3600);
+  const sets = [], vals = [], bsets = [], bvals = [];
+  if (p.name !== undefined) { const n = cleanName(p.name, 32); if (!n) throw new Error('A name cannot be empty!'); sets.push('display=?'); vals.push(n); bsets.push('name=?'); bvals.push(n); }
+  if (p.bio !== undefined) { sets.push('bio=?'); vals.push(clean(p.bio, 300)); }
+  if (p.status !== undefined) { sets.push('status_text=?', 'status_until=?'); vals.push(clean(p.status, 100), 0); }
+  if (p.color !== undefined) { if (!/^#[0-9a-fA-F]{6}$/.test(String(p.color))) throw new Error('A color looks like #ff9b3d!'); sets.push('color=?'); vals.push(String(p.color).toLowerCase()); }
+  if (p.pic !== undefined) {
+    const old = await D.first('SELECT avatar FROM users WHERE id=?', bot.user_id);
+    if (p.pic === null) sets.push('avatar=NULL');
+    else {
+      const b = p.pic;
+      const ok = b.length > 8 && ((b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x47 && b[1] === 0x49) || (b[0] === 0x52 && b[1] === 0x49));
+      if (!ok) throw new Error('That is not a picture I can use!');
+      if (b.length > 256 * 1024) throw new Error('That picture is too big for a profile (the limit is 256 KB)!');
+      const mime = b[0] === 0x89 ? 'image/png' : b[0] === 0xff ? 'image/jpeg' : b[0] === 0x47 ? 'image/gif' : 'image/webp';
+      const id = await saveBlob(D, { kind: 'avatar', mime, owner: bot.user_id, bytes: b });
+      sets.push('avatar=?'); vals.push(id);
+    }
+    if (old && old.avatar && !(await D.first('SELECT 1 AS x FROM avatar_pics WHERE blob_id=?', old.avatar))) await dropBlob(D, old.avatar);
+  }
+  if (!sets.length) return;
+  await D.run(`UPDATE users SET ${sets.join(', ')} WHERE id=?`, ...vals, bot.user_id);
+  if (bsets.length) await D.run(`UPDATE bots SET ${bsets.join(', ')}, updated=? WHERE id=?`, ...bvals, Date.now(), bot.id);
+  const u = await D.first('SELECT id, username, display, color, bio, status_text, avatar, banner, pronouns FROM users WHERE id=?', bot.user_id);
+  await publish(env, await audienceOf(D, bot.user_id), 'user_update', { user: { ...brief(u), bio: u.bio, status_text: u.status_text, banner: u.banner, pronouns: u.pronouns } });
 }
 
 async function execActions(env, D, bot, inst, event, run) {
@@ -169,6 +198,11 @@ async function execActions(env, D, bot, inst, event, run) {
           if (!text && !fileBlob) text = 'A Pally design';
         }
         refs[a.ref] = await post(ch, text, a.reply_to, fileBlob);
+      } else if (a.k === 'profile') {
+        const patch = { name: a.name, bio: a.bio, status: a.status, color: a.color };
+        if (a.avatar === null) patch.pic = null;
+        else if (a.avatar) patch.pic = await renderDesign(env, a.avatar.doc, a.avatar.IMG, a.avatar.page, 256);
+        await applyBotProfile(env, D, bot, patch);
       } else if (a.k === 'react') {
         if (!perms.has('react')) throw new Error('This app was not given the react power!');
         const m = await resolveMsg(a.target), ch = await chOfMsg(m);
@@ -299,7 +333,8 @@ async function getBot(x, m) {
   const installs = await D.all('SELECT i.server_id, i.perms, i.created, s.name FROM bot_installs i JOIN servers s ON s.id=i.server_id WHERE i.bot_id=? ORDER BY i.created DESC', b.id);
   const lg = await D.all('SELECT ts, kind, text, server_id FROM bot_logs WHERE bot_id=? ORDER BY id DESC LIMIT 40', b.id);
   const ds = await D.all('SELECT name, updated, length(doc) AS size FROM bot_designs WHERE bot_id=? ORDER BY name', b.id);
-  return json({ bot: botOut(b, { code: b.code, license: readHeader(b.code, 'license') }), installs, logs: lg, designs: ds });
+  const pr = await D.first('SELECT avatar, color, bio, status_text FROM users WHERE id=?', b.user_id);
+  return json({ bot: botOut(b, { code: b.code, license: readHeader(b.code, 'license') }), profile: pr, installs, logs: lg, designs: ds });
 }
 async function saveBot(x, m) {
   const { D, me } = x;
@@ -406,8 +441,23 @@ async function testBot(x, m) {
   if (names.length) for (const r of await D.all(`SELECT name, doc, imgs FROM bot_designs WHERE bot_id=? AND name IN (${names.map(() => '?').join(',')}) LIMIT 8`, b.id, ...names)) { try { designs[r.name] = { doc: JSON.parse(r.doc), IMG: JSON.parse(r.imgs || '{}') }; } catch (e) { /* skip */ } }
   const recent = type === 'message' ? [{ id: 1, content: text, author: me.username, author_name: me.display || me.username, author_id: me.id, is_bot: false, mine: false }] : [];
   const run = runBot({ code, event, info: { bot: b.name, server: { id: 0, name: 'Test server' }, channel: { id: 0, name: 'test' }, prefix: '!' }, kv: {}, designs, pally, recent });
-  const show = run.actions.map((a) => (a.k === 'design' ? { k: 'design', text: a.text, note: (a.mode === 'link' ? 'a permanent Pally link' : a.mode === 'both' ? 'a PNG picture of a Pally design and its link' : 'a PNG picture of a Pally design') } : { ...a }));
+  const show = run.actions.map((a) => (a.k === 'profile' ? { k: 'profile', note: 'change its profile: ' + ['name', 'bio', 'status', 'color'].filter((f) => a[f] !== undefined).concat(a.avatar === null ? ['remove the picture'] : a.avatar ? ['a new picture'] : []).join(', ') } : a.k === 'design' ? { k: 'design', text: a.text, note: (a.mode === 'link' ? 'a permanent Pally link' : a.mode === 'both' ? 'a PNG picture of a Pally design and its link' : 'a PNG picture of a Pally design') } : { ...a }));
   return json({ error: run.error, actions: show, logs: run.logs, saved: Object.keys(run.saved), kv: run.kv });
+}
+// the profile of an app, set by hand: name, bio, status, color and picture (a picture arrives as a data address)
+async function setProfile(x, m) {
+  const { D, me, env } = x;
+  const b0 = await ownBot(D, me, m[1]);
+  const b = await x.body(400 * 1024);
+  const p = {};
+  if (b.name !== undefined) p.name = String(b.name);
+  if (b.bio !== undefined) p.bio = String(b.bio);
+  if (b.status !== undefined) p.status = String(b.status);
+  if (b.color !== undefined) p.color = String(b.color);
+  if (b.avatar !== undefined) p.pic = b.avatar ? imageFromDataUrl(b.avatar, 256 * 1024).bytes : null;
+  try { await applyBotProfile(env, D, b0, p); } catch (e) { if (e && e.message && !e.status) bad(e.message); throw e; }
+  const pr = await D.first('SELECT avatar, color, bio, status_text, display FROM users WHERE id=?', b0.user_id);
+  return json({ profile: pr });
 }
 // a permanent view link to one of the app's own saved designs
 async function designLink(x, m) {
@@ -436,6 +486,7 @@ export const routes20 = [
   ['DELETE', /^\/api\/bots\/(\d+)\/install\/(\d+)$/, uninstallBot],
   ['PUT', /^\/api\/bots\/(\d+)\/install\/(\d+)$/, setPerms],
   ['POST', /^\/api\/bots\/(\d+)\/test$/, testBot],
+  ['PUT', /^\/api\/bots\/(\d+)\/profile$/, setProfile],
   ['GET', /^\/api\/bots\/(\d+)\/designs\/([^/]+)\/link$/, designLink],
   ['DELETE', /^\/api\/bots\/(\d+)\/designs\/([^/]+)$/, deleteDesign],
   ['GET', /^\/api\/servers\/(\d+)\/bots$/, serverBots],

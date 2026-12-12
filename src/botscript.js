@@ -99,6 +99,20 @@ export function runBot(input) {
   g.unpin = (...a) => { push({ k: 'pin', target: target(arg(a, 0, 'message', undefined)), on: false }); return null; };
   g.mention = (u) => '@' + String(u == null ? '' : u).replace(/^@/, '');
 
+  // ---- the app's own profile (shows in every server it is in) ----
+  const profileAction = (patch) => {
+    const last = actions[actions.length - 1];
+    if (last && last.k === 'profile') { Object.assign(last, patch); return null; }   // several changes in a row are one action
+    push({ k: 'profile', ...patch }); return null;
+  };
+  g.set_name = (n) => profileAction({ name: clip(n, 32) });
+  g.set_bio = (t) => profileAction({ bio: clip(t, 300) });
+  g.set_status = (t) => profileAction({ status: clip(t, 100) });
+  g.set_color = (c) => profileAction({ color: clip(c, 9) });
+  g.set_profile = (...a) => { const [, kw] = kwargs(a); const p = {}; if (kw.name !== undefined) p.name = clip(kw.name, 32); if (kw.bio !== undefined) p.bio = clip(kw.bio, 300); if (kw.status !== undefined) p.status = clip(kw.status, 100); if (kw.color !== undefined) p.color = clip(kw.color, 9); return profileAction(p); };
+  g.set_avatar = (d) => { if (!d || !d.__entry) throw new Error('set_avatar needs a design (a square one looks best)!'); checkDoc(d.__entry.doc); return profileAction({ avatar: { doc: JSON.parse(JSON.stringify(d.__entry.doc)), IMG: d.__entry.IMG, page: d.__entry.page || 0 } }); };
+  g.remove_avatar = () => profileAction({ avatar: null });
+
   // ---- moderation ----
   g.timeout = (...a) => { push({ k: 'timeout', user: arg(a, 0, 'user', ''), seconds: Number(arg(a, 1, 'seconds', 60)) || 60, reason: clip(arg(a, 2, 'reason', ''), 200) }); return null; };
   g.untimeout = (...a) => { push({ k: 'timeout', user: arg(a, 0, 'user', ''), seconds: 0, reason: '' }); return null; };
