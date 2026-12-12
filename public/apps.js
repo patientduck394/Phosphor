@@ -39,6 +39,8 @@
 
   const MONO = '"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 const STYLE = `
+/* Phosphor forces DM Sans on everything with !important, so the code font needs a rule that is more specific than that one */
+html body .ap-ed,html body .ap-ed *,html body .ap-gut,html body .ap-act,html body .ap-act *,html body .ap-log,html body .ap-log *,html body .ap-doc code{font-family:${MONO}!important;font-variant-ligatures:normal}
 .ap-modal{width:min(1040px,100%);height:min(780px,92vh)}
 .ap-modal .mb{padding:0;display:flex;min-height:0;flex:1}
 .ap{display:grid;grid-template-columns:230px 1fr;width:100%;min-height:0}
