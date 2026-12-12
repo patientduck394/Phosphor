@@ -37,7 +37,8 @@
     return out;
   }
 
-  const STYLE = `
+  const MONO = '"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+const STYLE = `
 .ap-modal{width:min(1040px,100%);height:min(780px,92vh)}
 .ap-modal .mb{padding:0;display:flex;min-height:0;flex:1}
 .ap{display:grid;grid-template-columns:230px 1fr;width:100%;min-height:0}
@@ -57,28 +58,30 @@
 .ap-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .ap-ed{position:relative;border-radius:14px;border:1px solid var(--line);background:#0b1217;overflow:hidden;min-height:300px}
 .ap-ed:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-.ap-ed pre,.ap-ed textarea{margin:0;border:0;padding:14px 14px 14px 54px;font:12.5px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;tab-size:4;white-space:pre;width:100%;box-sizing:border-box;min-height:300px;letter-spacing:0}
+.ap-ed pre,.ap-ed textarea{margin:0;border:0;padding:14px 14px 14px 54px;font:12.5px/1.6 ${MONO};tab-size:4;white-space:pre;width:100%;box-sizing:border-box;min-height:300px;letter-spacing:0}
 .ap-ed pre{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:#d8e6ec}
 .ap-ed textarea{position:relative;display:block;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:#fff;resize:none;outline:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;overflow:auto;height:340px}
 .ap-ed textarea::selection{background:rgba(0,229,255,.28);color:transparent}
-.ap-gut{position:absolute;left:0;top:0;bottom:0;width:40px;padding:14px 8px 14px 0;box-sizing:border-box;text-align:right;color:#6f8791;opacity:.7;font:12.5px/1.6 ui-monospace,"SF Mono",Menlo,monospace;background:#08100f12;background:rgba(0,0,0,.25);border-right:1px solid rgba(255,255,255,.07);overflow:hidden;white-space:pre;pointer-events:none;user-select:none}
+.ap-gut{position:absolute;left:0;top:0;bottom:0;width:40px;padding:14px 8px 14px 0;box-sizing:border-box;text-align:right;color:#6f8791;opacity:.7;font:12.5px/1.6 ${MONO};background:#08100f12;background:rgba(0,0,0,.25);border-right:1px solid rgba(255,255,255,.07);overflow:hidden;white-space:pre;pointer-events:none;user-select:none}
 .ap-c{color:#6f8c96;font-style:italic}.ap-meta{color:#ffb454;font-style:normal;font-weight:600}.ap-s{color:#9be29f}.ap-i{color:#e6a6f5}.ap-n{color:#ffb26b}.ap-k{color:#d99cf7;font-weight:600}.ap-b{color:#ffb26b;font-weight:600}.ap-f{color:#7cc4ff;font-weight:700}.ap-fc{color:#7cc4ff}.ap-bi{color:#5fe0ef}.ap-g{color:#ff9b3d;font-weight:600}.ap-d{color:#e6a6f5;font-weight:600}
 .ap-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--bg3);color:var(--dim);cursor:pointer;user-select:none}
 .ap-chip.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent);color:var(--text)}
 .ap-chip.lic{background:rgba(52,211,153,.15);border-color:transparent;color:#34d399;cursor:default}
 .ap-card{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 60%,transparent);display:flex;flex-direction:column;gap:8px}
 .ap-card h4{margin:0;font-size:13px}
-.ap-act{display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-radius:9px;background:var(--bg3);font:12.5px/1.45 ui-monospace,Menlo,monospace;word-break:break-word}
+.ap-act{display:flex;gap:8px;align-items:flex-start;padding:6px 10px;border-radius:9px;background:var(--bg3);font:12px/1.5 ${MONO};word-break:break-word}
 .ap-act i{font-style:normal;color:var(--cy);font-weight:700;flex:none;min-width:58px}
 .ap-err{color:#ff7a7a}.ap-ok{color:#34d399}
-.ap-log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--dim);display:flex;gap:8px}.ap-log.error{color:#ff8a8a}
+.ap-log{font:12px/1.5 ${MONO};color:var(--dim);display:flex;gap:8px}.ap-log.error{color:#ff8a8a}
 .ap-empty{text-align:center;color:var(--dim);padding:26px 10px;border:1.5px dashed var(--line);border-radius:14px}
-.ap-doc{font-size:12.5px;color:var(--dim);line-height:1.6}.ap-doc code{font-family:ui-monospace,Menlo,monospace;color:var(--text);background:var(--bg3);padding:1px 6px;border-radius:6px}
+.ap-doc{font-size:12.5px;color:var(--dim);line-height:1.6}.ap-doc code{font-family:${MONO};color:var(--text);background:var(--bg3);padding:1px 6px;border-radius:6px}
 .ap-doc dt{margin-top:8px;color:var(--text)}.ap-doc dd{margin:0 0 0 14px}
 .ap-sw{position:relative;width:40px;height:23px;flex:none;display:inline-block}.ap-sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}.ap-sw i{position:absolute;inset:0;border-radius:999px;background:var(--bg3);border:1px solid var(--line);transition:.18s}.ap-sw i::after{content:"";position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:.18s}.ap-sw input:checked+i{background:var(--accent);border-color:var(--accent)}.ap-sw input:checked+i::after{transform:translateX(17px)}
 @media (max-width:760px){.ap{grid-template-columns:1fr}.ap-side{border-right:0;border-bottom:1px solid var(--line);max-height:170px}}
 `;
-  const injectStyle = () => { if (document.getElementById('ap-css')) return; const s = document.createElement('style'); s.id = 'ap-css'; s.textContent = STYLE; document.head.append(s); };
+  const injectStyle = () => {
+    if (!document.getElementById('ap-font')) { const l = document.createElement('link'); l.id = 'ap-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap'; document.head.append(l); }   // JetBrains Mono comes from Google Fonts
+    if (document.getElementById('ap-css')) return; const s = document.createElement('style'); s.id = 'ap-css'; s.textContent = STYLE; document.head.append(s); };
 
   const HUES = [[217, 262], [168, 205], [338, 12], [28, 48], [262, 312], [142, 175], [195, 228], [8, 345]];
   const badge = (name) => {
