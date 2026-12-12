@@ -2233,3 +2233,15 @@ html[data-glass] .modal-bg, html[data-tr] .modal-bg { -webkit-backdrop-filter: n
 .tagic { height: 34px; border-radius: 9px; border: 1px solid var(--line, rgba(127, 127, 127, .3)); background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; font-size: 11px; } .tagic svg { width: 18px; height: 18px; } .tagic:hover { background: var(--hover, rgba(127, 127, 127, .15)); } .tagic.on { border-color: var(--accent, #22d3ee); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #22d3ee) 35%, transparent); }
 /* Discover: how many people wear a theme */
 .dusing { display: inline-block; margin: 4px 0 0 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--accent, #22d3ee) 18%, transparent); color: var(--accent, #22d3ee); }
+
+/* audio in galleries: a tile with sound waves and a play button */
+.gp-img.gp-aud { position: relative; }
+.gp-wave { width: 100%; height: 100%; display: grid; place-items: center; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 38%, var(--bg2)), color-mix(in srgb, var(--cy, #00e5ff) 28%, var(--bg2))); position: relative; overflow: hidden; }
+.gp-note { position: absolute; left: 12px; top: 6px; font-size: 38px; opacity: .55; }
+.gp-bars { display: flex; align-items: center; gap: 4px; height: 55%; width: 78%; }
+.gp-bars i { flex: 1; border-radius: 99px; background: color-mix(in srgb, var(--text) 70%, transparent); animation: gpbar 1.4s ease-in-out infinite paused; min-height: 8%; }
+.gp.playing .gp-bars i { animation-play-state: running; }
+@keyframes gpbar { 50% { transform: scaleY(.45); } }
+.gp-play { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-t, #2b1400); font-size: 16px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.35); cursor: pointer; transition: transform .15s; }
+.gp-play:hover { transform: scale(1.1); }
+@media (prefers-reduced-motion: reduce) { .gp-bars i { animation: none; } }

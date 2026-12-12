@@ -36,10 +36,10 @@
     const gallery = ch.type === 'gallery';
     const shell = document.querySelector('.shell');
     const canPost = !server || A.myPerm(server, SEND);
-    const search = h('input', { type: 'search', class: 'fg-search', placeholder: gallery ? 'Search pictures' : 'Search posts', 'aria-label': 'Search', oninput: (e) => { state.q = e.target.value; clearTimeout(state.timer); state.timer = setTimeout(() => load(ch), 250); } });
+    const search = h('input', { type: 'search', class: 'fg-search', placeholder: gallery ? 'Search the gallery' : 'Search posts', 'aria-label': 'Search', oninput: (e) => { state.q = e.target.value; clearTimeout(state.timer); state.timer = setTimeout(() => load(ch), 250); } });
     const top = h('div', { class: 'top' }, ib('back', 'Back', () => shell && shell.classList.remove('chat')), h('h2', {}, ico(gallery ? 'r_gallery' : 'r_forum'), ch.name));
     if (ch.topic) top.append(h('div', { class: 'topic', text: ch.topic })); else top.append(h('div', { class: 'sp' }));
-    top.append(search, canPost ? h('button', { class: 'btn pri sm', type: 'button', onclick: () => postDialog(ch, server) }, ico('plus'), gallery ? 'Add a picture' : 'New post') : null);
+    top.append(search, canPost ? h('button', { class: 'btn pri sm', type: 'button', onclick: () => postDialog(ch, server) }, ico('plus'), gallery ? 'Add a picture or audio' : 'New post') : null);
     // the same icons the other channels have in their top bar: Favorites, server events and the people panel (the Notebook button joins them by itself)
     top.append(...[ib('star', 'Add this channel to Favorites', (e) => window.PHF && window.PHF.pick(e, window.PHF.kindOfChannel(ch.id), ch.id)),
       server ? ib('calendar', 'Server events', () => window.PHS.eventsDialog(server)) : null,
@@ -49,7 +49,7 @@
     if (gallery && canPost) {
       body.addEventListener('dragover', (e) => { if ([...(e.dataTransfer ? e.dataTransfer.types : [])].includes('Files')) { e.preventDefault(); body.classList.add('fg-drop'); } });
       body.addEventListener('dragleave', () => body.classList.remove('fg-drop'));
-      body.addEventListener('drop', (e) => { body.classList.remove('fg-drop'); const f = e.dataTransfer && [...e.dataTransfer.files].find((x) => /^image\//.test(x.type)); if (!f) return; e.preventDefault(); postDialog(ch, server, f); });
+      body.addEventListener('drop', (e) => { body.classList.remove('fg-drop'); const f = e.dataTransfer && [...e.dataTransfer.files].find((x) => /^(image|audio)\//.test(x.type) || /\.(mp3|m4a|ogg|oga|wav|flac|weba|opus)$/i.test(x.name)); if (!f) return; e.preventDefault(); postDialog(ch, server, f); });
     }
     m.append(body);
     state.tag = 0; state.tags = { tags: [], mod_only: false, can_manage: false, mod: false };
@@ -87,7 +87,7 @@
       body.textContent = '';
       if (!r.posts.length) {
         body.append(h('div', { class: 'fg-empty muted' }, h('div', { class: 'fg-big' }, ico(ch.type === 'gallery' ? 'r_gallery' : 'r_forum')),
-          h('div', { text: state.q || state.tag ? 'Nothing matches that!' : ch.type === 'gallery' ? 'No pictures yet. Add the first one!' : 'No posts yet. Start the first one!' })));
+          h('div', { text: state.q || state.tag ? 'Nothing matches that!' : ch.type === 'gallery' ? 'Nothing here yet. Add the first picture or audio clip!' : 'No posts yet. Start the first one!' })));
         return;
       }
       const gallery = ch.type === 'gallery';
@@ -103,7 +103,7 @@
         if (gallery) {
           wrap.append(h('button', { class: 'gp' + (isNew ? ' unread' : ''), type: 'button', onclick: open, oncontextmenu: menu },
             isNew ? h('span', { class: 'p-new', text: 'New' }) : null,
-            h('div', { class: 'gp-img' }, p.cover ? h('img', { src: A.blobUrl(p.cover), alt: p.title, loading: 'lazy', draggable: 'false' }) : h('div', { class: 'gp-none', text: 'No picture' })),
+            h('div', { class: 'gp-img' + (p.audio ? ' gp-aud' : '') }, p.cover ? h('img', { src: A.blobUrl(p.cover), alt: p.title, loading: 'lazy', draggable: 'false' }) : p.audio ? audioArt(p.title) : h('div', { class: 'gp-none', text: 'No picture' }), p.audio ? playButton(p) : null),
             h('div', { class: 'gp-title', text: p.title }), pills, meta));
         } else {
           wrap.append(h('button', { class: 'fp' + (isNew ? ' unread' : ''), type: 'button', onclick: open, oncontextmenu: menu },
@@ -115,37 +115,66 @@
     } catch (e) { body.textContent = ''; body.append(h('div', { class: 'fg-empty muted', text: e.message })); }
   }
 
+  // audio in a gallery: a tile with some sound waves on it, and a play button that plays right in the gallery (only one clip plays at a time)
+  const WAVE = [30, 55, 80, 45, 95, 60, 35, 75, 50, 90, 40, 65, 25, 70, 55, 85, 35, 60];
+  const audioArt = () => h('div', { class: 'gp-wave', 'aria-hidden': 'true' }, h('span', { class: 'gp-note', text: '♪' }), h('div', { class: 'gp-bars' }, ...WAVE.map((v, i) => h('i', { style: `height:${v}%;animation-delay:${(i % 6) * 0.12}s` }))));
+  let nowPlaying = null;
+  const playButton = (p) => {
+    const btn = h('span', { class: 'gp-play', role: 'button', tabindex: '0', 'aria-label': 'Play ' + p.title, title: 'Play the clip' });
+    const set = (on) => { btn.textContent = on ? '▮▮' : '▶'; btn.closest && btn.closest('.gp') && btn.closest('.gp').classList.toggle('playing', on); };
+    set(false);
+    const toggle = (e) => {
+      e.stopPropagation(); e.preventDefault();
+      if (nowPlaying && nowPlaying.p === p.id) { nowPlaying.au.pause(); nowPlaying = null; set(false); return; }
+      if (nowPlaying) { nowPlaying.au.pause(); nowPlaying.off(); }
+      const au = new Audio(A.blobUrl(p.audio));
+      au.addEventListener('ended', () => { if (nowPlaying && nowPlaying.au === au) nowPlaying = null; set(false); });
+      au.addEventListener('error', () => { nowPlaying = null; set(false); toast('That clip could not be played!', true); });
+      nowPlaying = { p: p.id, au, off: () => set(false) };
+      au.play().then(() => set(true)).catch(() => { nowPlaying = null; set(false); });
+    };
+    btn.addEventListener('click', toggle);
+    btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') toggle(e); });
+    return btn;
+  };
   // the dialog for a new post (a Gallery post needs a picture; a Forum post can have one too)
   function postDialog(ch, server, preset) {
     const gallery = ch.type === 'gallery';
-    let file = preset || null;
-    const title = h('input', { type: 'text', maxlength: 100, placeholder: gallery ? 'Give your picture a title' : 'Post title' });
+    let file = preset || null, cover = null;
+    const title = h('input', { type: 'text', maxlength: 100, placeholder: gallery ? 'Give it a title' : 'Post title' });
     const body = h('textarea', { rows: gallery ? 3 : 7, maxlength: 20000, placeholder: gallery ? 'Say something about it (optional)' : 'What do you want to talk about? Keydown works here too!' });
     const prev = h('div', { class: 'pd-prev' });
     const chosen = new Set(); const tagRow = h('div', { class: 'pd-tags' });
     const drawTagRow = () => { tagRow.textContent = ''; for (const t of state.tags.tags) tagRow.append(tagChip(t, { class: 'ptag btn' + (chosen.has(t.id) ? ' on' : ''), role: 'button', tabindex: '0', onclick: () => { if (chosen.has(t.id)) chosen.delete(t.id); else if (chosen.size < 5) chosen.add(t.id); drawTagRow(); } })); };
     const canPick = state.tags.tags.length > 0 && (state.tags.mod || !state.tags.mod_only); if (canPick) drawTagRow();
+    const isAudio = (f) => !!f && (/^audio\//.test(f.type) || /\.(mp3|m4a|ogg|oga|wav|flac|weba|opus)$/i.test(f.name || ''));
     const showPrev = () => {
       prev.textContent = '';
-      if (file) prev.append(h('img', { src: URL.createObjectURL(file), alt: 'Your picture' }), h('button', { class: 'btn sm', type: 'button', text: 'Remove', onclick: () => { file = null; showPrev(); } }));
+      if (file && isAudio(file)) {
+        prev.append(h('audio', { src: URL.createObjectURL(file), controls: true, style: 'width:100%' }), h('div', { class: 'muted', text: file.name }),
+          cover ? h('img', { src: URL.createObjectURL(cover), alt: 'Cover picture', style: 'max-height:120px;border-radius:10px;margin-top:6px' }) : null,
+          h('div', { class: 'row', style: 'gap:8px;margin-top:6px;flex-wrap:wrap' }, h('button', { class: 'btn sm', type: 'button', onclick: () => coverInp.click() }, ico('r_picture'), cover ? 'Change the cover' : 'Add a cover picture (optional)'), cover ? h('button', { class: 'btn sm', type: 'button', text: 'Remove the cover', onclick: () => { cover = null; showPrev(); } }) : null, h('button', { class: 'btn sm', type: 'button', text: 'Remove', onclick: () => { file = null; cover = null; showPrev(); } })));
+      } else if (file) prev.append(h('img', { src: URL.createObjectURL(file), alt: 'Your picture' }), h('button', { class: 'btn sm', type: 'button', text: 'Remove', onclick: () => { file = null; showPrev(); } }));
     };
-    const inp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp', class: 'hide', onchange: () => { const f = inp.files[0]; if (!f) return; if (f.size > MAX_PIC) return toast('Pictures can be up to 5 MB!', true); file = f; showPrev(); if (!title.value) title.value = f.name.replace(/\.[^.]+$/, '').slice(0, 100); } });
+    const coverInp = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp', class: 'hide', onchange: () => { const f = coverInp.files[0]; coverInp.value = ''; if (!f) return; if (f.size > MAX_PIC) return toast('Pictures can be up to 5 MB!', true); cover = f; showPrev(); } });
+    const MAX_AUDIO = 8 * 1024 * 1024;
+    const inp = h('input', { type: 'file', accept: gallery ? 'image/png,image/jpeg,image/gif,image/webp,audio/*,.mp3,.m4a,.ogg,.oga,.wav,.flac,.weba,.opus' : 'image/png,image/jpeg,image/gif,image/webp', class: 'hide', onchange: () => { const f = inp.files[0]; if (!f) return; if (isAudio(f) ? f.size > MAX_AUDIO : f.size > MAX_PIC) return toast(isAudio(f) ? 'Audio clips can be up to 8 MB!' : 'Pictures can be up to 5 MB!', true); file = f; cover = null; showPrev(); if (!title.value) title.value = f.name.replace(/\.[^.]+$/, '').slice(0, 100); } });
     showPrev();
-    if (file && file.size > MAX_PIC) { toast('Pictures can be up to 5 MB!', true); file = null; showPrev(); }
+    if (file && (isAudio(file) ? file.size > MAX_AUDIO : file.size > MAX_PIC)) { toast(isAudio(file) ? 'Audio clips can be up to 8 MB!' : 'Pictures can be up to 5 MB!', true); file = null; showPrev(); }
     if (file && !title.value) title.value = file.name.replace(/\.[^.]+$/, '').slice(0, 100);
     const go = h('button', { class: 'btn pri', type: 'button', text: gallery ? 'Add to the gallery' : 'Post', onclick: guard(async () => {
       if (title.value.trim().length < 2) return toast('Give your post a title!', true);
-      if (gallery && !file) return toast('Pick a picture first!', true);
+      if (gallery && !file) return toast('Pick a picture or an audio clip first!', true);
       if (!gallery && !body.value.trim() && !file) return toast('Write something for your post!', true);
       let ids = [];
-      if (file) { const up = await api('POST', '/api/files?name=' + encodeURIComponent(file.name || 'picture'), undefined, { raw: file }); ids = [up.id]; }
+      if (file) { const up = await api('POST', '/api/files?name=' + encodeURIComponent(file.name || 'picture'), undefined, { raw: file }); ids = [up.id]; if (isAudio(file) && cover) { const up2 = await api('POST', '/api/files?name=' + encodeURIComponent(cover.name || 'cover'), undefined, { raw: cover }); ids.push(up2.id); } }
       const r = await api('POST', '/api/channels/' + ch.id + '/posts', { title: title.value, content: body.value, files: ids, tags: [...chosen] });
       dlg.close();
       const s = A.curServer();
       if (s && !s.channels.some((c) => c.id === r.channel.id)) s.channels.push(r.channel);
       A.openChannel(r.channel.id);
     }) });
-    const dlg = window.PHS.modal(gallery ? 'Add a picture' : 'New post', h('div', {}, ...field('Title', title), ...(gallery ? [h('label', { class: 'f', text: 'Picture' }), prev, h('button', { class: 'btn sm', type: 'button', onclick: () => inp.click() }, ico('r_picture'), 'Choose a picture'), inp] : []), ...field(gallery ? 'Caption' : 'Post', body),
+    const dlg = window.PHS.modal(gallery ? 'Add a picture or audio' : 'New post', h('div', {}, ...field('Title', title), ...(gallery ? [h('label', { class: 'f', text: 'Picture or audio clip' }), prev, h('button', { class: 'btn sm', type: 'button', onclick: () => inp.click() }, ico('r_picture'), 'Choose a picture or audio'), inp, coverInp] : []), ...field(gallery ? 'Caption' : 'Post', body),
       ...(gallery ? [] : [h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm', type: 'button', onclick: () => inp.click() }, ico('r_picture'), 'Add a picture'), inp, prev)]),
       ...(canPick ? [h('label', { class: 'f', text: 'Tags' }), tagRow] : [])), go);
     title.focus();

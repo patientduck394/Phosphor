@@ -18,7 +18,9 @@ async function listPosts(x, m) {
       (SELECT content FROM messages m WHERE m.channel_id=c.id ORDER BY m.id LIMIT 1) AS body,
       (SELECT COUNT(*) FROM messages m WHERE m.channel_id=c.id) AS n,
       (SELECT created FROM messages m WHERE m.id=c.last_message) AS last_at,
-      (SELECT mf.blob_id FROM msg_files mf WHERE mf.message_id=(SELECT MIN(id) FROM messages m WHERE m.channel_id=c.id) AND mf.mime LIKE 'image/%' LIMIT 1) AS cover
+      (SELECT mf.blob_id FROM msg_files mf WHERE mf.message_id=(SELECT MIN(id) FROM messages m WHERE m.channel_id=c.id) AND mf.mime LIKE 'image/%' LIMIT 1) AS cover,
+      (SELECT mf.blob_id FROM msg_files mf WHERE mf.message_id=(SELECT MIN(id) FROM messages m WHERE m.channel_id=c.id) AND mf.mime LIKE 'audio/%' LIMIT 1) AS audio,
+      (SELECT mf.name FROM msg_files mf WHERE mf.message_id=(SELECT MIN(id) FROM messages m WHERE m.channel_id=c.id) AND mf.mime LIKE 'audio/%' LIMIT 1) AS audio_name
     FROM channels c WHERE c.parent_id=? AND c.type='thread' ORDER BY c.last_message DESC LIMIT 150`, ch.id);
   const users = await usersById(D, rows.map((r) => r.owner_id));
   const tagOf = new Map(); if (rows.length) for (const t of await D.all(`SELECT l.thread_id, t.id, t.name, t.color, t.filter_only FROM post_tag_links l JOIN post_tags t ON t.id=l.tag_id WHERE l.thread_id IN (${inList(rows.length)}) ORDER BY t.position, t.id`, ...rows.map((r) => r.id))) { if (!tagOf.has(t.thread_id)) tagOf.set(t.thread_id, []); tagOf.get(t.thread_id).push({ id: t.id, name: t.name, color: t.color, filter_only: !!t.filter_only }); }
@@ -27,7 +29,7 @@ async function listPosts(x, m) {
     // "filter only" tags: a post wearing one is left out of All and only shows when that tag is the one you filter by
     .filter((r) => (wantTag ? (tagOf.get(r.id) || []).some((t) => t.id === wantTag) : !(tagOf.get(r.id) || []).some((t) => t.filter_only)))
     .filter((r) => !q || (r.name + ' ' + (r.body || '')).toLowerCase().includes(q))
-    .map((r) => ({ id: r.id, title: r.name, author: brief(users.get(r.owner_id)) || { id: r.owner_id, display: 'Someone' }, created: r.created, last_at: r.last_at || r.created, replies: Math.max(0, (r.n || 1) - 1), preview: String(r.body || '').slice(0, 220), cover: r.cover || null, tags: tagOf.get(r.id) || [] }));
+    .map((r) => ({ id: r.id, title: r.name, author: brief(users.get(r.owner_id)) || { id: r.owner_id, display: 'Someone' }, created: r.created, last_at: r.last_at || r.created, replies: Math.max(0, (r.n || 1) - 1), preview: String(r.body || '').slice(0, 220), cover: r.cover || null, audio: r.audio || null, audio_name: r.audio_name || '', tags: tagOf.get(r.id) || [] }));
   return json({ posts });
 }
 
@@ -45,7 +47,7 @@ async function createPost(x, m) {
   const content = clean(b.content, 20000).trim();
   const fileIds = (Array.isArray(b.files) ? b.files : []).map(Number).filter(Boolean).slice(0, 6);
   await automodCheck(D, ch, st, me, title + '\n' + content);
-  if (ch.type === 'gallery' && !fileIds.length) bad('A gallery post needs a picture!');
+  if (ch.type === 'gallery' && !fileIds.length) bad('A gallery post needs a picture or an audio clip!');
   if (!content && !fileIds.length) bad('Write something for your post!');
   if (fileIds.length) need(st, P.ATTACH, 'You cannot attach files here!');
   const files = [];
@@ -55,7 +57,12 @@ async function createPost(x, m) {
     if (await D.first('SELECT 1 AS x FROM msg_files WHERE blob_id=?', id)) bad('That file was already sent!');
     files.push(f);
   }
-  if (ch.type === 'gallery' && !/^image\//.test(files[0].mime)) bad('The first file of a gallery post must be a picture!');
+  if (ch.type === 'gallery') {
+    // a picture, or an audio clip (which can have a cover picture as its second file)
+    const first = files[0].mime;
+    if (!/^image\//.test(first) && !/^audio\//.test(first)) bad('A gallery post needs a picture or an audio clip first!');
+    if (/^audio\//.test(first) && files[1] && !/^image\//.test(files[1].mime)) bad('The cover of an audio post must be a picture!');
+  }
   const now = Date.now();
   const th = await D.first('INSERT INTO channels(server_id,type,name,category,position,roles,users,parent_id,owner_id,created) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING *', ch.server_id, 'thread', title, '', 0, ch.roles, ch.users || null, ch.id, me.id, now);
   const row = await D.first("INSERT INTO messages(channel_id, author_id, content, created, mentions) VALUES(?,?,?,?,?) RETURNING *", th.id, me.id, content, now, JSON.stringify({ users: [], roles: [], everyone: false }));
