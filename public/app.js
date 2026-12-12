@@ -262,7 +262,14 @@
     const user = h('input', { type: 'text', autocomplete: 'username', maxlength: 32, 'aria-label': 'Username' });
     const display = h('input', { type: 'text', maxlength: 32, placeholder: 'Shown to others (optional)' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', maxlength: 200, 'aria-label': 'Password' });
-    const dispRow = h('div', { class: 'hide' }, h('label', { class: 'f', text: 'Display name' }), display);
+    const email = h('input', { type: 'email', autocomplete: 'email', maxlength: 120, placeholder: 'you@example.com', 'aria-label': 'Email' });
+    const emailLabel = h('label', { class: 'f', text: 'Email' });
+    let founders = [];
+    api('GET', '/api/signup-info').then((r) => { founders = r.founders || []; markEmail(); }).catch(() => { });
+    // founders may sign up without an email, so their field says it is optional
+    const markEmail = () => { emailLabel.textContent = founders.includes(user.value.trim().toLowerCase()) ? 'Email (optional for founders)' : 'Email'; };
+    user.addEventListener('input', markEmail);
+    const dispRow = h('div', { class: 'hide' }, h('label', { class: 'f', text: 'Display name' }), display, emailLabel, email);
     const go = h('button', { class: 'btn pri', style: 'width:100%;margin-top:14px;justify-content:center', text: 'Sign in' });
     const tl = h('button', { class: 'on', text: 'Sign in', type: 'button' });
     const tr = h('button', { text: 'Create account', type: 'button' });
@@ -282,7 +289,7 @@
       err.textContent = '';
       go.disabled = true;
       try {
-        await api('POST', mode === 'login' ? '/api/login' : '/api/register', { username: user.value, password: pw.value, display: display.value });
+        await api('POST', mode === 'login' ? '/api/login' : '/api/register', { username: user.value, password: pw.value, display: display.value, email: mode === 'login' ? undefined : email.value });
         await start();
       } catch (x) {
         err.textContent = x.message;

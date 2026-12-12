@@ -1548,6 +1548,13 @@
         h('div', { class: 'credit' }, h('b', { text: 'Themes' }), h('p', {}, 'Every theme, the built-in ones, the ones people shared in Discover (before and after this notice) and the ones you make, is released under ', link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0 1.0'), ' (public domain). Themes belong to everybody: use, change and share them freely, no credit needed!')),
         h('div', { class: 'credit' }, h('b', { text: 'Vadivam icons' }), h('p', {}, 'Interface icons are from Vadivam by Praveen Juge, MIT license!')));
   }
+  // ---------- your email address ----------
+  function emailBox() {
+    const mail = h('input', { type: 'email', autocomplete: 'email', maxlength: 120, value: S.me.email || '', placeholder: 'you@example.com' });
+    const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Your password' });
+    return h('div', { style: 'margin-bottom:22px' }, h('h4', { text: 'Email address' }), h('div', { class: 'muted', style: 'font-size:12.5px;margin-bottom:6px', text: S.me.email ? 'Only you and the Phosphor admins can see it.' : 'Your account has no email address yet. Add one so your account is tied to you!' }), ...field('Email', mail), ...field('Your password (to confirm)', pw),
+      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn pri', type: 'button', text: 'Save email', onclick: guard(async () => { const r = await api('PUT', '/api/me/email', { email: mail.value, password: pw.value }); S.me.email = r.email; pw.value = ''; toast('Email saved!'); }) })));
+  }
   // ---------- deleting your account ----------
   function deleteAccountBox() {
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Your password' });
@@ -1564,7 +1571,7 @@
   async function pSecurity(el) {
     const old = h('input', { type: 'password', autocomplete: 'current-password' });
     const nw = h('input', { type: 'password', autocomplete: 'new-password' });
-    el.append(h('h4', { text: 'Change password' }), ...field('Old password', old), ...field('New password (8 or more characters)', nw), h('div', { style: 'margin:12px 0 22px' }, h('button', { class: 'btn pri', text: 'Change password', onclick: guard(async () => { await api('POST', '/api/password', { old: old.value, password: nw.value }); old.value = nw.value = ''; toast('Password changed! Other devices were signed out.'); }) })), h('h4', { text: 'Where you are signed in' }));
+    el.append(emailBox(), h('h4', { text: 'Change password' }), ...field('Old password', old), ...field('New password (8 or more characters)', nw), h('div', { style: 'margin:12px 0 22px' }, h('button', { class: 'btn pri', text: 'Change password', onclick: guard(async () => { await api('POST', '/api/password', { old: old.value, password: nw.value }); old.value = nw.value = ''; toast('Password changed! Other devices were signed out.'); }) })), h('h4', { text: 'Where you are signed in' }));
     const r = await api('GET', '/api/sessions').catch(() => null);
     if (!r) { el.append(deleteAccountBox()); return; }
     for (const s of r.sessions) el.append(h('div', { class: 'lrow' }, h('div', { class: 'g' }, h('div', { text: (s.ua || 'Unknown device').slice(0, 70) }), h('div', { class: 'muted', text: 'Since ' + new Date(s.created).toLocaleString() + (s.current ? ' · this device' : '') })), s.current ? null : h('button', { class: 'btn sm dng', text: 'Sign out', onclick: guard(async () => { await api('DELETE', '/api/sessions/' + s.id); el.textContent = ''; pSecurity(el); }) })));

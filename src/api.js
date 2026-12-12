@@ -16,7 +16,7 @@ const ic = (v) => (typeof v === 'string' ? v.slice(0, 40) : '');
 async function bootstrap(x) {
   if (x.me) await recordMarks(x, x.me.id).catch(() => { });
   const { D, me } = x;
-  const u = await D.first('SELECT id, username, display, color, bio, status_text, status_until, tag_server, avatar, banner, pronouns, created FROM users WHERE id=?', me.id);
+  const u = await D.first('SELECT id, username, display, color, bio, status_text, status_until, tag_server, avatar, banner, pronouns, created, email FROM users WHERE id=?', me.id);
   const servers = await D.all('SELECT s.* FROM servers s JOIN members m ON m.server_id=s.id WHERE m.user_id=? ORDER BY m.joined', me.id);
   const out = [];
   const emojis = [];
@@ -60,6 +60,11 @@ async function bootstrap(x) {
 const isAdmin = (x) => (x.env.ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).includes(x.me.username.toLowerCase());
 
 // ---------- accounts ----------
+const FOUNDER_LIST = (env) => (env.FOUNDERS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const isFounder = (env, username) => FOUNDER_LIST(env).includes(String(username || '').toLowerCase());
+export const cleanEmail = (e) => { const v = String(e == null ? '' : e).trim().toLowerCase(); return v.length <= 120 && /^[^\s@<>()\[\]\\,;:"]+@[^\s@<>()\[\]\\,;:"]+\.[a-z]{2,}$/i.test(v) ? v : ''; };
+// who can sign up without an email, so the sign-up form can say so
+async function signupInfo() { return null; }
 async function register(x) {
   const { D, req } = x;
   const b = await x.body();
@@ -73,10 +78,29 @@ async function register(x) {
   if (pw.length < 8 || pw.length > 200) bad('Passwords need at least 8 characters!');
   if (await D.first('SELECT 1 AS x FROM users WHERE username=?', username)) bad('That username is taken!', 409);
   const display = cleanName(b.display || username, 32) || username;
-  const row = await D.first('INSERT INTO users(username, display, pw, created) VALUES(?,?,?,?) RETURNING id', username, display, await hashPw(pw), Date.now());
+  // an email address is needed to sign up, except for the founders (the FOUNDERS list)
+  const founder = isFounder(x.env, username);
+  const email = cleanEmail(b.email);
+  if (!email && !founder) bad('Type an email address to sign up!');
+  if (b.email && String(b.email).trim() && !email) bad('That email address does not look right!');
+  if (email && (await D.first('SELECT 1 AS x FROM users WHERE lower(email)=?', email))) bad('That email address already has an account!', 409);
+  const row = await D.first('INSERT INTO users(username, display, pw, created, email) VALUES(?,?,?,?,?) RETURNING id', username, display, await hashPw(pw), Date.now(), email);
   await recordMarks(x, row.id);
   const token = await newSession(D, row.id, req.headers.get('user-agent'));
   return await rememberOthers(x, json({ ok: true, id: row.id }, 200, { 'set-cookie': cookie(req, token, 30 * 86400) }), row.id);
+}
+// change or add your email address (your password confirms it); founders may also take it off
+async function setEmail(x) {
+  const { D, me, env } = x;
+  await rate(D, 'email:' + me.id, 10, 3600);
+  const b = await x.body();
+  const row = await D.first('SELECT pw, username FROM users WHERE id=?', me.id);
+  if (!row || !(await checkPw(String(b.password || ''), row.pw))) bad('That password does not match!', 401);
+  const email = cleanEmail(b.email);
+  if (!email) { if (String(b.email || '').trim()) bad('That email address does not look right!'); if (!isFounder(env, row.username)) bad('An email address is needed for your account!'); }
+  if (email && (await D.first('SELECT 1 AS x FROM users WHERE lower(email)=? AND id!=?', email, me.id))) bad('That email address already has an account!', 409);
+  await D.run('UPDATE users SET email=? WHERE id=?', email, me.id);
+  return json({ ok: true, email });
 }
 async function login(x) {
   const { D, req } = x;
@@ -735,6 +759,8 @@ export function automodHit(text, content) {
 }
 export const routes = [
   ['POST', /^\/api\/register$/, register, { public: true }],
+  ['GET', /^\/api\/signup-info$/, (x) => json({ founders: FOUNDER_LIST(x.env) }), { public: true }],
+  ['PUT', /^\/api\/me\/email$/, setEmail],
   ['POST', /^\/api\/login$/, login, { public: true }],
   ['POST', /^\/api\/logout$/, logout],
   ['POST', /^\/api\/password$/, changePassword],

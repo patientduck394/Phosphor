@@ -1,5 +1,5 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 31;
+export const SCHEMA_VERSION = 32;
 export const DDL = [
   // version 29: the Message Notebook (little Keydown notes that belong to a person, not a channel)
   'CREATE TABLE IF NOT EXISTS notebook (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, body TEXT NOT NULL DEFAULT \'\', pinned INTEGER NOT NULL DEFAULT 0, color TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL, updated INTEGER NOT NULL)',
@@ -228,4 +228,10 @@ export const MIGRATE_31 = [
   'ALTER TABLE site_mods ADD COLUMN perms INTEGER NOT NULL DEFAULT -1',
   'ALTER TABLE members ADD COLUMN invited_by INTEGER',
   'ALTER TABLE members ADD COLUMN added_by INTEGER',
+];
+
+// run once when upgrading to version 32: an email address for each account (new accounts need one, founders may skip it; nobody else can see it except site admins)
+export const MIGRATE_32 = [
+  "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''",
+  "CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(lower(email)) WHERE email != ''",
 ];
