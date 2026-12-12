@@ -74,7 +74,12 @@
     const list = [...cur, t].map(({ id, n, c: cc, a, s, m, k, g, tr }) => ({ id, n, c: cc, a, s, m, k, g, tr }));
     S.settings.themes = JSON.stringify(list);
     S.settings.theme = 'custom:' + t.id;
-    api('PUT', '/api/settings', { themes: S.settings.themes, theme: S.settings.theme }).catch(() => {});
+    // remember which Discover theme this came from, so Discover can show how many people are wearing it
+    let srcs = {}; try { srcs = JSON.parse(S.settings.theme_srcs || '{}') || {}; } catch (e) { srcs = {}; }
+    if (c.src) srcs[t.id] = String(c.src);
+    for (const k of Object.keys(srcs)) if (!list.some((x) => x.id === k)) delete srcs[k];
+    S.settings.theme_srcs = JSON.stringify(srcs);
+    api('PUT', '/api/settings', { themes: S.settings.themes, theme: S.settings.theme, theme_srcs: S.settings.theme_srcs }).catch(() => {});
     A.applyTheme();
     return true;
   }
@@ -663,6 +668,40 @@
       h('div', { style: 'display:flex;gap:8px;margin-top:6px' }, h('button', { class: 'btn sm', type: 'button', text: 'Change banner', onclick: () => inp.click() }), h('button', { class: 'btn sm', type: 'button', text: 'Remove', onclick: () => { value = ''; show(null); } }), inp)),
       get value() { return value; } };
   }
+  // ---------- Server Tags: 3 to 5 letters and an icon that members can wear after their name ----------
+  const TAG_ICONS = ['star', 'heart', 'flame', 'bolt', 'crown', 'shield', 'sword', 'swords', 'gem', 'diamond', 'leaf', 'sprout', 'moon', 'sun', 'cat', 'dog', 'bird', 'fish', 'ghost', 'skull', 'rocket', 'sparkles', 'wand', 'trophy', 'target', 'gamepad', 'headphones', 'palette', 'camera', 'globe', 'coffee', 'cake', 'smile', 'compass', 'key', 'book', 'code', 'cloud', 'flag', 'anchor'];
+  const tagPicture = (file) => new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const k = Math.min(64 / img.width, 64 / img.height); x.drawImage(img, (64 - img.width * k) / 2, (64 - img.height * k) / 2, img.width * k, img.height * k); URL.revokeObjectURL(url); res(c.toDataURL('image/png')); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That picture could not be read!')); };
+    img.src = url;
+  });
+  function tagEditor(s) {
+    let icon = s.tag_icon || '', custom = null;
+    const text = h('input', { type: 'text', maxlength: 5, value: s.tag || '', placeholder: 'ABCD', style: 'width:110px;text-transform:uppercase;font-weight:700;letter-spacing:.06em' });
+    const prev = h('div', { style: 'margin:6px 0' });
+    const grid = h('div', { class: 'tagicons' });
+    const draw = () => {
+      prev.textContent = '';
+      const t = text.value.trim().toUpperCase();
+      prev.append(h('span', { class: 'muted', text: 'Looks like: ' }), t.length >= 3 ? A.tagEl({ t, i: custom ? '' : icon }) || '' : h('span', { class: 'muted', text: 'type 3 to 5 letters or numbers' }));
+      if (custom && t.length >= 3) { const pic = h('img', { src: custom, alt: '', style: 'width:16px;height:16px;border-radius:4px;margin-left:6px;vertical-align:middle' }); prev.append(pic); }
+      grid.textContent = '';
+      grid.append(h('button', { type: 'button', class: 'tagic' + (!icon && !custom ? ' on' : ''), title: 'No icon', text: 'none', onclick: () => { icon = ''; custom = null; draw(); } }));
+      for (const n of TAG_ICONS) grid.append(h('button', { type: 'button', class: 'tagic' + (!custom && icon === 'p:' + n ? ' on' : ''), title: n, onclick: () => { icon = 'p:' + n; custom = null; draw(); } }, A.ico(n)));
+    };
+    text.addEventListener('input', draw);
+    const up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml', class: 'hide', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { custom = await tagPicture(f); icon = ''; draw(); } catch (x) { toast(x.message, true); } } });
+    const save = h('button', { class: 'btn pri sm', type: 'button', text: 'Save tag', onclick: guard(async () => {
+      const t = text.value.trim().toUpperCase();
+      if (t && !/^[A-Z0-9]{3,5}$/.test(t)) return toast('A tag is 3 to 5 letters or numbers!', true);
+      const body = { tag: t }; if (custom) body.icon = custom; else if (icon !== (s.tag_icon || '')) body.icon = icon;
+      const r = await api('PUT', '/api/servers/' + s.id + '/tag', body);
+      Object.assign(s, r.server); toast(t ? 'Server tag saved!' : 'Server tag removed!');
+    }) });
+    draw();
+    return h('div', { class: 'tagbox' }, h('label', { class: 'f', text: 'Server tag' }), h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: '3 to 5 letters with an icon. Members can wear it after their name. Leave it empty for no tag!' }), h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, text, h('button', { class: 'btn sm', type: 'button', text: 'Upload an icon', onclick: () => up.click() }), up, save), prev, grid);
+  }
   function overview(el, s) {
     const name = h('input', { type: 'text', maxlength: 60, value: s.name });
     const desc = h('input', { type: 'text', maxlength: 200, value: s.description });
@@ -671,7 +710,8 @@
     const banner = bannerPick(s.banner);
     const sys = h('select', {}, h('option', { value: '', text: 'None' }), ...s.channels.map((c) => h('option', { value: c.id, text: '#' + c.name })));
     sys.value = s.system_channel || '';
-    el.append(h('h4', { text: 'Overview' }), icon.el, banner.el, ...field('Name', name), ...field('Description', desc), ...field('Color', color), ...field('Welcome messages go to', sys), h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn pri', text: 'Save', onclick: guard(async () => {
+    const tagBox = tagEditor(s);
+    el.append(h('h4', { text: 'Overview' }), icon.el, banner.el, ...field('Name', name), ...field('Description', desc), ...field('Color', color), ...field('Welcome messages go to', sys), tagBox, h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn pri', text: 'Save', onclick: guard(async () => {
       const body = { name: name.value, description: desc.value, color: color.value, system_channel: sys.value ? Number(sys.value) : null };
       if (icon.value !== undefined) body.icon = icon.value;
       if (banner.value !== undefined) body.banner = banner.value;
@@ -1029,7 +1069,9 @@
     draw();
   }
   async function invites(el, s) {
-    el.append(h('h4', { text: 'Invites' }), h('button', { class: 'btn pri sm', text: 'New invite link', onclick: () => invite(s).then(() => setTimeout(() => { el.textContent = ''; invites(el, s); }, 300)) }));
+    el.append(h('h4', { text: 'Invites' }), h('button', { class: 'btn pri sm', text: 'New invite link', onclick: () => invite(s).then(() => setTimeout(() => { el.textContent = ''; invites(el, s); }, 300)) }),
+      // staff with the "Add people to servers" power can put anyone in straight away, and (with a second power) make it look like the owner invited them
+      window.PHM && window.PHM.smHas && window.PHM.smHas(128) ? h('button', { class: 'btn sm', style: 'margin-left:8px', text: 'Add a person…', onclick: () => window.PHM.addPerson(null, s) }) : null);
     const list = h('div', { style: 'margin-top:10px' });
     el.append(list);
     const r = await api('GET', '/api/servers/' + s.id + '/invites').catch((e) => toast(e.message, true));
@@ -1328,15 +1370,29 @@
     const u = S.me;
     const dn = h('input', { type: 'text', maxlength: 32, value: u.display });
     const st = h('input', { type: 'text', maxlength: 120, value: A.tokensToText(u.status_text), placeholder: 'What are you up to? (:emoji: and @name work)' });
+    const DURS = [['30', '30 minutes'], ['60', '1 hour'], ['240', '4 hours'], ['today', 'Today'], ['1440', '1 day'], ['10080', '1 week'], ['0', 'Do not clear']];
+    const dur = h('select', {}, ...DURS.map(([v, l]) => h('option', { value: v, text: l })));
+    dur.value = '60';
+    const mins = (v) => { if (v === 'today') { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return Math.max(1, Math.round((e - n) / 60000)); } return Number(v); };
+    let durTouched = false; dur.addEventListener('change', () => { durTouched = true; });
+    const left = u.status_text && u.status_until ? Math.max(0, Math.round((u.status_until - Date.now()) / 60000)) : null;
+    const durHint = h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 8px', text: u.status_text ? (u.status_until ? (left > 90 ? 'Your status clears in about ' + Math.round(left / 60) + ' hours.' : 'Your status clears in ' + left + ' minute' + (left === 1 ? '' : 's') + '.') : 'Your status stays until you change it.') : 'A status goes away by itself, so it never gets stale!' });
+    const mine = S.servers.filter((x) => x.tag);
+    const tagSel = h('select', {}, h('option', { value: '', text: 'No tag' }), ...mine.map((x) => h('option', { value: x.id, text: x.name + ' (' + x.tag + ')' })));
+    tagSel.value = u.tag_server && mine.some((x) => x.id === u.tag_server) ? String(u.tag_server) : '';
     const pron = h('input', { type: 'text', maxlength: 24, value: u.pronouns || '', placeholder: 'they/them' });
     const bio = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Tell people about you. :emoji: and @name work here!' });
     bio.value = A.tokensToText(u.bio);
     const color = h('input', { type: 'color', value: u.color, style: 'width:60px;padding:2px;height:36px' });
     const banner = h('input', { type: 'color', value: u.banner || u.color, style: 'width:60px;padding:2px;height:36px' });
     const av = imagePick(u.avatar, 'Change picture', 256 * 1024, true, 'Crop your profile picture');
-    el.append(h('h4', { text: 'My profile' }), av.el, picShelf(), ...field('Display name', dn), ...field('Status', st), ...field('Pronouns', pron), ...field('About me', bio), ...field('Name color', color), ...field('Profile banner color', banner), h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn pri', text: 'Save', onclick: guard(async () => {
-      const body = { display: dn.value, status_text: A.profileToTokens(st.value), pronouns: pron.value, bio: A.profileToTokens(bio.value), color: color.value, banner: banner.value };
+    el.append(h('h4', { text: 'My profile' }), av.el, picShelf(), ...field('Display name', dn), ...field('Status', st), ...field('Clear my status after', dur), durHint, ...field('Server tag (shown after your name)', tagSel), h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 8px', text: mine.length ? 'Servers you are in can hand out a tag. Pick one to wear!' : 'None of your servers has a tag yet. Server managers can make one in Server settings > Overview!' }), ...field('Pronouns', pron), ...field('About me', bio), ...field('Name color', color), ...field('Profile banner color', banner), h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn pri', text: 'Save', onclick: guard(async () => {
+      const body = { display: dn.value, pronouns: pron.value, bio: A.profileToTokens(bio.value), color: color.value, banner: banner.value };
+      // a status that did not change keeps its running timer; a new one (or a new time) starts a fresh one
+      const newStatus = A.profileToTokens(st.value);
+      if (newStatus !== (u.status_text || '') || durTouched) { body.status_text = newStatus; body.status_for = mins(dur.value); }
       if (av.value !== undefined) body.avatar = av.value;
+      if ((tagSel.value || '') !== (u.tag_server ? String(u.tag_server) : '')) { const tr = await api('PUT', '/api/me/tag', { server_id: tagSel.value ? Number(tagSel.value) : null }); u.tag_server = tr.tag_server; }
       const r = await api('PATCH', '/api/me', body);
       Object.assign(S.me, r.me);
       A.render();
@@ -1492,13 +1548,27 @@
         h('div', { class: 'credit' }, h('b', { text: 'Themes' }), h('p', {}, 'Every theme, the built-in ones, the ones people shared in Discover (before and after this notice) and the ones you make, is released under ', link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0 1.0'), ' (public domain). Themes belong to everybody: use, change and share them freely, no credit needed!')),
         h('div', { class: 'credit' }, h('b', { text: 'Vadivam icons' }), h('p', {}, 'Interface icons are from Vadivam by Praveen Juge, MIT license!')));
   }
+  // ---------- deleting your account ----------
+  function deleteAccountBox() {
+    const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Your password' });
+    const who = h('input', { type: 'text', placeholder: 'Type your username: ' + S.me.username });
+    const go = h('button', { class: 'btn dng', type: 'button', text: 'Delete my account for good', onclick: guard(async () => {
+      if (who.value.trim().toLowerCase() !== S.me.username.toLowerCase()) return toast('Type your username to confirm!', true);
+      if (!confirm('This deletes your account, your profile, friends, notes and settings. Messages you sent stay but show a deleted user. This cannot be undone. Continue?')) return;
+      await api('POST', '/api/me/delete', { password: pw.value, confirm: who.value });
+      A.closeSocket(); location.href = '/';
+    }) });
+    return h('div', { class: 'danger-zone', style: 'margin-top:26px;padding:14px;border:1px solid var(--danger);border-radius:14px' }, h('h4', { text: 'Delete my account', style: 'color:var(--danger);margin-top:0' }),
+      h('div', { class: 'muted', style: 'font-size:12.5px;margin-bottom:8px', text: 'Servers you own go to the member who has been there the longest, or disappear if nobody else is in them. This cannot be undone!' }), ...field('Password', pw), ...field('Confirm your username', who), h('div', { style: 'margin-top:10px' }, go));
+  }
   async function pSecurity(el) {
     const old = h('input', { type: 'password', autocomplete: 'current-password' });
     const nw = h('input', { type: 'password', autocomplete: 'new-password' });
     el.append(h('h4', { text: 'Change password' }), ...field('Old password', old), ...field('New password (8 or more characters)', nw), h('div', { style: 'margin:12px 0 22px' }, h('button', { class: 'btn pri', text: 'Change password', onclick: guard(async () => { await api('POST', '/api/password', { old: old.value, password: nw.value }); old.value = nw.value = ''; toast('Password changed! Other devices were signed out.'); }) })), h('h4', { text: 'Where you are signed in' }));
     const r = await api('GET', '/api/sessions').catch(() => null);
-    if (!r) return;
+    if (!r) { el.append(deleteAccountBox()); return; }
     for (const s of r.sessions) el.append(h('div', { class: 'lrow' }, h('div', { class: 'g' }, h('div', { text: (s.ua || 'Unknown device').slice(0, 70) }), h('div', { class: 'muted', text: 'Since ' + new Date(s.created).toLocaleString() + (s.current ? ' · this device' : '') })), s.current ? null : h('button', { class: 'btn sm dng', text: 'Sign out', onclick: guard(async () => { await api('DELETE', '/api/sessions/' + s.id); el.textContent = ''; pSecurity(el); }) })));
+    el.append(deleteAccountBox());
   }
   async function pAdmin(el) { window.PHM.adminPane(el); }
 

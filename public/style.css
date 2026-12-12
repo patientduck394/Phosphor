@@ -2225,3 +2225,11 @@ html[data-glass] .cbox { box-shadow: inset 0 0 14px 0 var(--glass-edge) !importa
 html[data-glass] .top { background: transparent !important; }
 /* the dim layer behind a window must not blur on its own (a blur inside a blur shows nothing): the window itself does the frosted blur */
 html[data-glass] .modal-bg, html[data-tr] .modal-bg { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; will-change: auto; }
+
+/* Server Tags: a short tag with an icon worn after a name */
+.stag { display: inline-flex; align-items: center; gap: 3px; margin-left: 5px; padding: 1px 6px 1px 4px; border-radius: 6px; background: var(--chip, rgba(127, 127, 127, .18)); border: 1px solid var(--line, rgba(127, 127, 127, .25)); font-size: .72em; font-weight: 800; letter-spacing: .06em; line-height: 1.5; vertical-align: .08em; white-space: nowrap; color: var(--text, inherit); }
+.stag svg { width: 1.05em; height: 1.05em; flex: none; } .stag img { width: 1.1em; height: 1.1em; border-radius: 3px; object-fit: cover; }
+.tagicons { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; margin-top: 8px; max-height: 150px; overflow-y: auto; padding: 4px; }
+.tagic { height: 34px; border-radius: 9px; border: 1px solid var(--line, rgba(127, 127, 127, .3)); background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; font-size: 11px; } .tagic svg { width: 18px; height: 18px; } .tagic:hover { background: var(--hover, rgba(127, 127, 127, .15)); } .tagic.on { border-color: var(--accent, #22d3ee); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #22d3ee) 35%, transparent); }
+/* Discover: how many people wear a theme */
+.dusing { display: inline-block; margin: 4px 0 0 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--accent, #22d3ee) 18%, transparent); color: var(--accent, #22d3ee); }

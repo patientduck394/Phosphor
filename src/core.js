@@ -24,13 +24,14 @@ export async function onlineOf(env, ids) {
 }
 
 // ---------- people ----------
-export const brief = (u) => (u ? { id: u.id, username: u.username, display: u.display || u.username, color: u.color, avatar: u.avatar || null, bot: !!u.bot } : { id: 0, username: 'deleted', display: 'Deleted user', color: '#94a3b8', avatar: null });
+export const tagOut = (u) => (u && u.tag ? { t: u.tag, i: u.tag_icon || '' } : undefined);
+export const brief = (u) => (u ? { id: u.id, username: u.username, display: u.display || u.username, color: u.color, avatar: u.avatar || null, bot: !!u.bot, tag: tagOut(u) } : { id: 0, username: 'deleted', display: 'Deleted user', color: '#94a3b8', avatar: null });
 export async function usersById(D, ids) {
   const list = [...new Set(ids.filter(Boolean))];
   const out = new Map();
   for (let i = 0; i < list.length; i += 80) {
     const part = list.slice(i, i + 80);
-    const rows = await D.all(`SELECT id, username, display, color, avatar, bot FROM users WHERE id IN (${inList(part.length)})`, ...part);
+    const rows = await D.all(`SELECT u.id, u.username, u.display, u.color, u.avatar, u.bot, s.tag, s.tag_icon FROM users u LEFT JOIN servers s ON s.id=u.tag_server AND s.tag!='' AND EXISTS (SELECT 1 FROM members m WHERE m.server_id=s.id AND m.user_id=u.id) WHERE u.id IN (${inList(part.length)})`, ...part);
     for (const r of rows) out.set(r.id, r);
   }
   return out;
@@ -81,7 +82,7 @@ export async function viewers(D, ch) {
 export const serverMembers = async (D, serverId) => (await D.all('SELECT user_id AS id FROM members WHERE server_id=?', serverId)).map((r) => r.id);
 
 export const channelOut = (c) => ({ id: c.id, server_id: c.server_id, type: c.type, name: c.name, topic: c.topic, category: c.category, position: c.position, slowmode: c.slowmode, locked: !!c.locked, roles: c.roles ? JSON.parse(c.roles) : null, users: c.roles && c.users ? JSON.parse(c.users) : [], board_size: c.board_size || 'medium', icon: c.icon || '', last_message: c.last_message, parent_id: c.parent_id || null, starter_id: c.starter_id || null, owner_id: c.owner_id || null });
-export const serverOut = (s) => ({ id: s.id, name: s.name, icon: s.icon || null, banner: s.banner || null, owner_id: s.owner_id, description: s.description, color: s.color, created: s.created, system_channel: s.system_channel || null, discoverable: !!s.discoverable, tags: s.tags || '' });
+export const serverOut = (s) => ({ tag: s.tag || '', tag_icon: s.tag_icon || '', id: s.id, name: s.name, icon: s.icon || null, banner: s.banner || null, owner_id: s.owner_id, description: s.description, color: s.color, created: s.created, system_channel: s.system_channel || null, discoverable: !!s.discoverable, tags: s.tags || '' });
 export function parseStyle(t) {
   if (!t) return null;
   try {

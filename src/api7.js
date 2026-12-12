@@ -1,7 +1,7 @@
 // Phosphor API, part 7: Reports and moderation. Anyone can report a message, a person, a server or a Discover item. Server moderators handle reports from their own server;
 // site admins (the ADMINS list) see every report and have the Admin tools: suspensions with a reason, hiding servers, removing messages and Discover items, and a log of what they did.
 
-import { bad, json, clean, rate, standing, need, can, P, inList, OVERWRITABLE } from './lib.js';
+import { bad, json, clean, rate, standing, need, can, P, inList, OVERWRITABLE, SM, SM_LIST, SM_ALL, SM_DEFAULT, smCan } from './lib.js';
 import { publish, brief, usersById, channelFor, viewers, serverMembers, audit } from './core.js';
 
 const REASONS = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'impersonation', 'self-harm', 'illegal', 'other'];
@@ -10,6 +10,8 @@ const adminNames = (env) => (env.ADMINS || '').split(',').map((s) => s.trim().to
 const isAdminUser = (env, me) => adminNames(env).includes(String(me.username).toLowerCase());
 function needAdmin(x) { if (!isAdminUser(x.env, x.me)) bad('Admins only!', 403); }
 // site mods (the MODS setting, or appointed by a site admin in the app; the Worker marks the request with D.siteMod) may do the moderation half of the Admin tools
+// one power from the site mod list (site admins always pass)
+function needSM(x, bit) { if (isAdminUser(x.env, x.me)) return; if (x.D.siteMod !== x.me.id || !smCan(x.D, bit)) bad('You do not have that site mod power!', 403); }
 function needStaff(x) { if (!isAdminUser(x.env, x.me) && x.D.siteMod !== x.me.id) bad('Site admins and site mods only!', 403); }
 const isMod = (st) => !!st && ((st.perms & MOD_BITS) !== 0 || st.owner);
 async function adminIds(D, env) {
@@ -104,7 +106,7 @@ async function resolveReport(x, m) {
   const { D, me, env } = x;
   const r = await D.first('SELECT * FROM reports WHERE id=?', Number(m[1]));
   if (!r) bad('No such report!', 404);
-  const admin = isAdminUser(env, me) || D.siteMod === me.id;
+  const admin = isAdminUser(env, me) || (D.siteMod === me.id && smCan(D, SM.REPORTS));
   if (!admin) {
     if (!r.server_id) bad('Only admins handle that report!', 403);
     if (!isMod(await standing(D, r.server_id, me.id))) bad('Only moderators can handle reports!', 403);
@@ -201,42 +203,50 @@ async function adminOverview(x) {
   });
 }
 async function adminReports(x) {
-  needStaff(x);
+  needSM(x, SM.REPORTS);
   const { D, url } = x;
   const st = url.searchParams.get('status') === 'done' ? "status != 'open'" : "status = 'open'";
   const rows = await D.all(`SELECT * FROM reports WHERE ${st} ORDER BY created DESC LIMIT 150`);
   return json({ reports: await outReports(D, rows) });
 }
 async function adminUsers(x) {
-  needStaff(x);   // site mods can look people up (suspend, ban and badges stay admin-only)
+  needSM(x, SM.LOOKUP);   // site mods can look people up (suspend, ban and badges stay admin-only)
   const { D, url } = x;
   const q = '%' + String(url.searchParams.get('q') || '').replace(/[%_\\]/g, ' ').trim().toLowerCase() + '%';
-  const rows = await D.all('SELECT id, username, display, created, suspended, banned, suspend_reason, (SELECT COUNT(*) FROM members m WHERE m.user_id=users.id) AS servers, (SELECT COUNT(*) FROM reports r WHERE r.target_user_id=users.id) AS reports FROM users WHERE lower(username) LIKE ? OR lower(display) LIKE ? ORDER BY suspended DESC, reports DESC, id DESC LIMIT 60', q, q);
+  const rows = await D.all('SELECT id, username, display, created, suspended, banned, suspend_reason, suspend_until, (SELECT COUNT(*) FROM members m WHERE m.user_id=users.id) AS servers, (SELECT COUNT(*) FROM reports r WHERE r.target_user_id=users.id) AS reports FROM users WHERE lower(username) LIKE ? OR lower(display) LIKE ? ORDER BY suspended DESC, reports DESC, id DESC LIMIT 60', q, q);
   const admins = new Set(adminNames(x.env));
   return json({ users: (await Promise.all(rows.map(async (u) => ({ ...u, suspended: !!u.suspended, banned: !!u.banned, admin: admins.has(u.username.toLowerCase()), messages: (await D.first('SELECT COUNT(*) AS n FROM messages WHERE author_id=?', u.id)).n })))) });
 }
 async function adminSuspension(x, m) {
-  needAdmin(x);
+  needSM(x, SM.SUSPEND);
   const { D, env, me } = x;
   const id = Number(m[1]);
   const u = await D.first('SELECT id, username, banned FROM users WHERE id=?', id);
   if (!u) bad('No such person!', 404);
+  const isAdminMe = isAdminUser(env, me);
   if (id === me.id || adminNames(env).includes(u.username.toLowerCase())) bad('You cannot suspend an admin!', 403);
+  // site mods cannot suspend other site mods: only a site admin can
+  if (!isAdminMe && ((env.MODS || '').split(',').map((s) => s.trim().toLowerCase()).includes(u.username.toLowerCase()) || (await D.first('SELECT 1 AS x FROM site_mods WHERE user_id=?', id)))) bad('Only a site admin can suspend a site mod!', 403);
   if (u.banned) bad('This account is banned. Use Unban to lift it!', 403);
   const b = await x.body();
   const on = !!b.suspended;
   const reason = clean(b.reason, 200).trim();
   if (on && reason.length < 3) bad('Write the reason for the suspension (at least 3 letters)!');
-  await D.run('UPDATE users SET suspended=?, suspend_reason=? WHERE id=?', on ? 1 : 0, on ? reason : '', id);
+  // for how long: minutes (1 minute to 5 years); leave it out, or send 0, to suspend until somebody lifts it
+  let mins = Math.floor(Number(b.minutes) || 0);
+  if (on && mins < 0) bad('Pick a time that is not negative!');
+  mins = Math.min(mins, 5 * 365 * 1440);
+  const until = on && mins > 0 ? Date.now() + mins * 60000 : 0;
+  await D.run('UPDATE users SET suspended=?, suspend_reason=?, suspend_until=? WHERE id=?', on ? 1 : 0, on ? reason : '', until, id);
   if (on) {
     await D.run('DELETE FROM sessions WHERE user_id=?', id);
     try { await env.HUB.get(env.HUB.idFromName('main')).fetch('https://hub/kick', { method: 'POST', body: JSON.stringify({ uid: id }) }); } catch (e) { /* fine */ }
   }
-  await alog(D, me.id, on ? 'suspend' : 'unsuspend', '@' + u.username, reason);
-  return json({ ok: true });
+  await alog(D, me.id, on ? 'suspend' : 'unsuspend', '@' + u.username, reason + (until ? ' (' + mins + ' minutes)' : on ? ' (until lifted)' : ''));
+  return json({ ok: true, until });
 }
 async function adminServers(x) {
-  needStaff(x);
+  needSM(x, SM.SERVERS);
   const { D, url } = x;
   const q = '%' + String(url.searchParams.get('q') || '').replace(/[%_\\]/g, ' ').trim().toLowerCase() + '%';
   const rows = await D.all('SELECT s.id, s.name, s.description, s.owner_id, s.discoverable, s.admin_hidden, s.created, (SELECT COUNT(*) FROM members m WHERE m.server_id=s.id) AS members, (SELECT COUNT(*) FROM reports r WHERE r.server_id=s.id) AS reports FROM servers s WHERE lower(s.name) LIKE ? ORDER BY reports DESC, s.id DESC LIMIT 60', q);
@@ -247,10 +257,22 @@ async function adminServers(x) {
 async function adminMods(x) {
   needAdmin(x);
   const { D, env } = x;
-  const rows = await D.all('SELECT m.user_id, m.given_by, m.created FROM site_mods m ORDER BY m.created DESC');
+  const rows = await D.all('SELECT m.user_id, m.given_by, m.created, m.perms FROM site_mods m ORDER BY m.created DESC');
   const users = await usersById(D, rows.map((r) => r.user_id));
   const fixed = (env.MODS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return json({ mods: rows.map((r) => ({ user: brief(users.get(r.user_id)), created: r.created })).filter((r) => r.user), fixed });
+  return json({ mods: rows.map((r) => ({ user: brief(users.get(r.user_id)), created: r.created, perms: r.perms >= 0 ? r.perms : SM_DEFAULT })).filter((r) => r.user), fixed, list: SM_LIST.map(([bit, name, about]) => ({ bit, name, about })), default: SM_DEFAULT });
+}
+// a site admin chooses what one mod may do (a number made of the bits in SM_LIST)
+async function adminModPerms(x, m) {
+  needAdmin(x);
+  const { D, me } = x;
+  const id = Number(m[1]);
+  const row = await D.first('SELECT user_id FROM site_mods WHERE user_id=?', id);
+  if (!row) bad('That person is not a site mod you appointed!', 404);
+  const perms = (Number((await x.body()).perms) | 0) & SM_ALL;
+  await D.run('UPDATE site_mods SET perms=? WHERE user_id=?', perms, id);
+  await alog(D, me.id, 'mod_powers', '#' + id, String(perms));
+  return json({ ok: true, perms });
 }
 async function adminAddMod(x) {
   needAdmin(x);
@@ -273,7 +295,7 @@ async function adminRemoveMod(x, m) {
   return json({ ok: true });
 }
 async function adminHideServer(x, m) {
-  needStaff(x);
+  needSM(x, SM.SERVERS);
   const { D, me } = x;
   const s = await D.first('SELECT id, name FROM servers WHERE id=?', Number(m[1]));
   if (!s) bad('No such server!', 404);
@@ -283,7 +305,7 @@ async function adminHideServer(x, m) {
   return json({ ok: true });
 }
 async function adminDeleteMessage(x, m) {
-  needStaff(x);
+  needSM(x, SM.MESSAGES);
   const { D, me, env } = x;
   const msg = await D.first('SELECT * FROM messages WHERE id=?', Number(m[1]));
   if (!msg) bad('That message is already gone!', 404);
@@ -294,7 +316,7 @@ async function adminDeleteMessage(x, m) {
   return json({ ok: true });
 }
 async function adminDeleteItem(x, m) {
-  needStaff(x);
+  needSM(x, SM.DISCOVER);
   const { D, me } = x;
   const it = await D.first('SELECT * FROM discover WHERE id=?', Number(m[1]));
   if (!it) bad('That item is already gone!', 404);
@@ -303,7 +325,7 @@ async function adminDeleteItem(x, m) {
   return json({ ok: true });
 }
 async function adminLog(x) {
-  needStaff(x);
+  needSM(x, SM.LOG);
   const { D } = x;
   const rows = await D.all('SELECT * FROM admin_log ORDER BY id DESC LIMIT 150');
   const users = await usersById(D, rows.map((r) => r.admin_id));
@@ -313,7 +335,7 @@ async function adminLog(x) {
 async function reportCount(x) {
   const { D, me, env } = x;
   let n = 0;
-  if (isAdminUser(env, me) || D.siteMod === me.id) n = (await D.first("SELECT COUNT(*) AS n FROM reports WHERE status='open'")).n;
+  if (isAdminUser(env, me) || (D.siteMod === me.id && smCan(D, SM.REPORTS))) n = (await D.first("SELECT COUNT(*) AS n FROM reports WHERE status='open'")).n;
   else {
     const servers = (await D.all('SELECT server_id FROM members WHERE user_id=?', me.id)).map((r) => r.server_id);
     const mine = [];
@@ -324,7 +346,7 @@ async function reportCount(x) {
 }
 
 async function adminServerFull(x, m) {
-  needStaff(x);
+  needSM(x, SM.SERVERS);
   const { D, me } = x;
   const s = await D.first('SELECT * FROM servers WHERE id=?', Number(m[1]));
   if (!s) bad('No such server!', 404);
@@ -504,6 +526,7 @@ export const routes7 = [
   ['GET', /^\/api\/admin\/mods$/, adminMods],
   ['POST', /^\/api\/admin\/mods$/, adminAddMod],
   ['DELETE', /^\/api\/admin\/mods\/(\d+)$/, adminRemoveMod],
+  ['PATCH', /^\/api\/admin\/mods\/(\d+)$/, adminModPerms],
   ['POST', /^\/api\/admin\/servers\/(\d+)\/hide$/, adminHideServer],
   ['DELETE', /^\/api\/admin\/messages\/(\d+)$/, adminDeleteMessage],
   ['DELETE', /^\/api\/admin\/discover\/(\d+)$/, adminDeleteItem],

@@ -242,6 +242,12 @@
     const pic = /^b:(\d+)$/.exec(icon);
     return pic ? h('img', { class: 'ricon pic', src: blobUrl(Number(pic[1])), alt: '', title: 'Role icon', loading: 'lazy' }) : h('span', { class: 'ricon', text: icon, title: 'Role icon' });
   };
+  // a Server Tag: a short tag (3 to 5 letters) with an icon, worn after a name. The icon is a preset (p:name, a Vadivam icon) or a small picture someone uploaded (b:id)
+  const tagEl = (tag) => {
+    if (!tag || !tag.t) return null;
+    const pic = /^b:(\d+)$/.exec(tag.i || ''), pre = /^p:([a-z0-9-]+)$/.exec(tag.i || '');
+    return h('span', { class: 'stag', title: 'Server tag: ' + tag.t }, pic ? h('img', { src: blobUrl(Number(pic[1])), alt: '', loading: 'lazy' }) : pre ? ico(pre[1]) : null, h('b', { text: tag.t }));
+  };
   const isMuted = (kind, id) => S.muted.has(kind + ':' + id);
 
   // ---------- sign in ----------
@@ -442,6 +448,13 @@
       render();
     } else if (t === 'notebook') {
       if (window.PHN) window.PHN.sync(d);
+    } else if (t === 'tag_update') {
+      if (S.members[d.server_id]) loadMembers(d.server_id).catch(() => { });
+    } else if (t === 'server_added') {
+      api('GET', '/api/bootstrap').then((b) => { applyBoot(b); renderRail(); toast('You were added to a server!'); }).catch(() => { });
+    } else if (t === 'user_gone') {
+      for (const list of Object.values(S.members)) { const i = list.findIndex((x) => x.id === d.user_id); if (i >= 0) list.splice(i, 1); }
+      renderMembers();
     } else if (t === 'server_delete') {
       S.servers = S.servers.filter((s) => s.id !== d.server_id);
       if (S.cur.server === d.server_id) goHome();
@@ -547,7 +560,7 @@
       for (const list of Object.values(S.msgs)) for (const m of list) if (m.author.id === u.id) Object.assign(m.author, u);
       for (const list of Object.values(S.members)) {
         const m = list.find((x) => x.id === u.id);
-        if (m) Object.assign(m, { display: u.display, color: u.color, avatar: u.avatar, status_text: u.status_text });
+        if (m) Object.assign(m, { display: u.display, color: u.color, avatar: u.avatar, status_text: u.status_text, tag: u.tag });
       }
       render();
     }
@@ -930,7 +943,7 @@
     if (window.PHBG) window.PHBG.map = b.badges || {};
     S.settings = b.settings || {};
     S.muted = new Set(b.muted || []);
-    S.admin = b.admin; S.mod = !!b.mod;
+    S.admin = b.admin; S.mod = !!b.mod; S.modPerms = b.mod_perms || 0;
     if (window.PHVC) window.PHVC.setStates(b.voice);
     applyTheme();
     if (window.PHF) window.PHF.load();
@@ -1012,7 +1025,21 @@
   const themeCode = (t) => 'PHT1:' + btoa(unescape(encodeURIComponent(JSON.stringify({ n: t.n, c: t.c, a: t.a, s: t.s, m: t.m, k: t.k, g: t.g ? 1 : 0, tr: t.tr }))));
   const themeFromCode = (code) => { try { return cleanTheme({ ...JSON.parse(decodeURIComponent(escape(atob(String(code).trim().replace(/^PHT1:/, ''))))), id: '' }); } catch (e) { return null; } };
 
+  // tell the site which Discover theme you are wearing (Discover shows how many people use each one)
+  let themeSrcSent = null;
+  function reportThemeSrc() {
+    if (!S.me) return;
+    const t = S.settings.theme || '';
+    let src = '';
+    if (/^custom:/.test(t)) { try { src = String((JSON.parse(S.settings.theme_srcs || '{}') || {})[t.slice(7)] || ''); } catch (e) { src = ''; } }
+    if (themeSrcSent === null) themeSrcSent = S.settings.theme_src || '';
+    if (src === themeSrcSent) return;
+    themeSrcSent = src;
+    S.settings.theme_src = src;
+    api('PUT', '/api/settings', { theme_src: src }).catch(() => { });
+  }
   function applyTheme() {
+    reportThemeSrc();
     const t = S.settings.theme;
     const custom = /^custom:/.test(t || '') ? allThemes().find((x) => x.id === t.slice(7)) || null : null;
     paintTheme(custom);
@@ -1483,7 +1510,7 @@
     }
     const color = sid ? roleColor(sid, m.author.id) : '';
     const body = h('div', { class: 'body' });
-    if (first) body.append(h('div', { class: 'hd' }, styleName(h('b', { text: nameOf(m.author, sid), onclick: (e) => window.PHS.profile(m.author.id, e.currentTarget, sid) }), sid ? topStyled(sid, m.author.id) : null, m.author.color), sid ? roleIconEl(topIcon(sid, m.author.id)) : null, m.author.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null, h('time', { text: dateStr(m.created), title: new Date(m.created).toLocaleString() }), m.pinned ? h('span', { class: 'muted pinmark', title: 'Pinned' }, ico('pin')) : null));
+    if (first) body.append(h('div', { class: 'hd' }, styleName(h('b', { text: nameOf(m.author, sid), onclick: (e) => window.PHS.profile(m.author.id, e.currentTarget, sid) }), sid ? topStyled(sid, m.author.id) : null, m.author.color), sid ? roleIconEl(topIcon(sid, m.author.id)) : null, tagEl(m.author.tag), m.author.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null, h('time', { text: dateStr(m.created), title: new Date(m.created).toLocaleString() }), m.pinned ? h('span', { class: 'muted pinmark', title: 'Pinned' }, ico('pin')) : null));
     const tx = h('div', { class: 'tx' });
     if (S.edit === m.id) body.append(editBox(m));
     else {
@@ -1928,7 +1955,12 @@
     if (cmd === 'tableflip') return (rest ? rest + ' ' : '') + '(╯°□°)╯︵ ┻━┻';
     if (cmd === 'unflip') return (rest ? rest + ' ' : '') + '┬─┬ ノ( ゜-゜ノ)';
     if (cmd === 'help') { toast(COMMANDS.map((c) => '/' + c[0]).join('  ')); return true; }
-    if (cmd === 'status') { const r = await api('PATCH', '/api/me', { status_text: profileToTokens(rest) }); Object.assign(S.me, r.me); renderSide(); toast('Status updated!'); return true; }
+    if (cmd === 'status') {
+      // /status 30m Busy   (m, h, d or w; "never" keeps it) - without a time a status clears after 1 hour
+      let txt = rest, mins = 60; const dm = /^(\d+)\s*(m|h|d|w)\s+(.*)$/i.exec(rest), nv = /^(never|forever)\s+(.*)$/i.exec(rest);
+      if (dm) { mins = Number(dm[1]) * { m: 1, h: 60, d: 1440, w: 10080 }[dm[2].toLowerCase()]; txt = dm[3]; } else if (nv) { mins = 0; txt = nv[2]; }
+      const r = await api('PATCH', '/api/me', { status_text: profileToTokens(txt), status_for: mins }); Object.assign(S.me, r.me); renderSide();
+      toast(txt.trim() ? 'Status updated' + (mins ? ' (clears in ' + (mins >= 1440 ? Math.round(mins / 1440) + ' day' + (mins >= 2880 ? 's' : '') : mins >= 60 ? Math.round(mins / 60) + ' hour' + (mins >= 120 ? 's' : '') : mins + ' minutes') + ')' : ' (stays until you change it)') + '!' : 'Status cleared!'); return true; }
     if (cmd === 'nick') {
       if (!server) throw new Error('Nicknames belong to servers!');
       await api('PATCH', '/api/servers/' + server.id + '/members/' + S.me.id, { nick: rest });
@@ -2329,7 +2361,7 @@
     if (off.length) groups.push(['Offline — ' + off.length, off]);
     for (const [title, ms] of groups) {
       el.append(h('div', { class: 'cat', text: title }));
-      for (const m of ms) el.append(h('button', { class: 'mem' + (m.status === 'offline' ? ' off' : ''), onclick: (e) => window.PHS.profile(m.id, e.currentTarget, s.id), oncontextmenu: (e) => { e.preventDefault(); if (myPerm(s, P.MANAGE_ROLES)) window.PHS.memberMenu(s, m, e); else menu([{ label: 'Profile', run: () => window.PHS.profile(m.id, e.target.closest('.mem') || e.target, s.id) }, { label: 'Add ' + (m.nick || m.display) + ' to Favorites…', run: () => window.PHF && window.PHF.pick({ clientX: e.clientX, clientY: e.clientY }, 'user', m.id) }], null, { x: e.clientX, y: e.clientY }); } }, avatar(m, 'sm', m.status), h('span', { class: 'mtx' }, styleName(h('span', { class: 'nm', text: m.nick || m.display }), topStyled(s.id, m.id), m.color), m.status_text ? h('small', { class: 'mst' }, richText(m.status_text)) : null), roleIconEl(topIcon(s.id, m.id)), m.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null));
+      for (const m of ms) el.append(h('button', { class: 'mem' + (m.status === 'offline' ? ' off' : ''), onclick: (e) => window.PHS.profile(m.id, e.currentTarget, s.id), oncontextmenu: (e) => { e.preventDefault(); if (myPerm(s, P.MANAGE_ROLES)) window.PHS.memberMenu(s, m, e); else menu([{ label: 'Profile', run: () => window.PHS.profile(m.id, e.target.closest('.mem') || e.target, s.id) }, { label: 'Add ' + (m.nick || m.display) + ' to Favorites…', run: () => window.PHF && window.PHF.pick({ clientX: e.clientX, clientY: e.clientY }, 'user', m.id) }], null, { x: e.clientX, y: e.clientY }); } }, avatar(m, 'sm', m.status), h('span', { class: 'mtx' }, styleName(h('span', { class: 'nm', text: m.nick || m.display }), topStyled(s.id, m.id), m.color), m.status_text ? h('small', { class: 'mst' }, richText(m.status_text)) : null), roleIconEl(topIcon(s.id, m.id)), tagEl(m.tag), m.bot ? h('span', { class: 'botTag', text: 'BOT' }) : null));
     }
   }
 
@@ -2455,7 +2487,7 @@
     S.ws.send(JSON.stringify({ op: 'status', status: document.hidden && chosen === 'online' ? 'idle' : chosen }));   // only plain Online turns Idle when the tab is hidden
     if (!document.hidden && S.cur.channel) { ackChannel(S.cur.channel); renderSide(); }
   });
-  window.PHA = { kdInline, renderRail, S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
+  window.PHA = { tagEl, kdInline, renderRail, S, THEME_TR, chIco, showMain, dropMessages, rich: richText, profileToTokens, tokensToText, STATUS, STATUS_LIST, renderMembers, renderContent, openVoice, allThemes, THEME_MOTION, THEME_BUILTIN, getThemes, paintTheme, cleanTheme, themeCode, themeFromCode, THEME_PRESETS, THEME_FX, THEME_SPEEDS, radiiKind, siteBase, sfx, beep, scootPlay, styleName, topStyled, topIcon, roleIconEl, memberRoles, HOLO, jumpTo, ackChannel, unread, h, $, api, toast, guard, ico, ib, avatar, blobUrl, srv, curServer, chanById, myPerm, render, renderMain, renderSide, renderRail, openServer, openChannel, goHome, menu, closePop, place, picker, emojiById, applyBoot, applyTheme, messageUser, showAuth, start, joinInvite, loadMembers, nameOf, roleColor, isMuted, dateStr, timeStr, closeSocket, initials };
   (async () => {
     try {
       await start();

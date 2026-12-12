@@ -129,6 +129,22 @@ export const P = {
   SPLASH: 1 << 19,
   BYPASS_AUTOMOD: 1 << 20,
 };
+// what a site mod may do (a bit list the site admins set per mod); site admins can do all of it, plus what only admins do (ban, badges, appoint mods, speak as others...)
+export const SM = { REPORTS: 1, MESSAGES: 2, SERVERS: 4, DISCOVER: 8, LOOKUP: 16, LOG: 32, SUSPEND: 64, ADD_MEMBERS: 128, PRETEND_OWNER: 256 };
+export const SM_LIST = [
+  [SM.REPORTS, 'Handle reports', 'See every report and close it'],
+  [SM.MESSAGES, 'Remove messages', 'Take messages out of any server'],
+  [SM.SERVERS, 'Open any server', 'See and run every server, and hide servers from the site'],
+  [SM.DISCOVER, 'Remove Discover items', 'Take down shared themes, emojis, stickers and GIFs'],
+  [SM.LOOKUP, 'Look people up', 'Search accounts and see their activity'],
+  [SM.LOG, 'Read the admin log', 'See what the staff did'],
+  [SM.SUSPEND, 'Suspend people', 'Suspend an account for a chosen time, or until it is lifted'],
+  [SM.ADD_MEMBERS, 'Add people to servers', 'Put anyone into a server without an invite'],
+  [SM.PRETEND_OWNER, 'Add as the owner', 'Make it look like the owner of the server invited them'],
+];
+export const SM_ALL = Object.values(SM).reduce((a, b) => a | b, 0);
+export const SM_DEFAULT = SM.REPORTS | SM.MESSAGES | SM.SERVERS | SM.DISCOVER | SM.LOOKUP | SM.LOG;   // what mods could do before the list existed
+export const smCan = (D, bit) => D.siteAdmin ? true : D.siteMod ? ((D.modPerms == null ? SM_DEFAULT : D.modPerms) & bit) === bit : false;
 export const ALL_PERMS = Object.values(P).reduce((a, b) => a | b, 0);
 export const DEFAULT_PERMS = P.SEND | P.ATTACH | P.REACT | P.CREATE_INVITE | P.CHANGE_NICK | P.CONNECT | P.SPLASH;
 
@@ -137,7 +153,7 @@ export const DEFAULT_PERMS = P.SEND | P.ATTACH | P.REACT | P.CREATE_INVITE | P.C
 const adminStanding = (st, serverId, mod) => (st ? { ...st, owner: true, perms: ALL_PERMS, top: 1e9, siteAdmin: true, siteMod: !!mod } : { owner: true, perms: ALL_PERMS, top: 1e9, roleIds: [], nick: '', timeout: 0, serverId, siteAdmin: true, siteMod: !!mod });
 export async function standing(D, serverId, userId) {
   const st = await standingOf(D, serverId, userId);
-  const staff = D.siteAdmin === userId || D.siteMod === userId;   // site admins and site mods can open and run any server
+  const staff = D.siteAdmin === userId || (D.siteMod === userId && smCan(D, SM.SERVERS));   // site admins and site mods can open and run any server
   if (staff && userId && (st || (await D.first('SELECT 1 AS x FROM servers WHERE id=?', serverId)))) { if (!st) D.adminTouch = serverId; return adminStanding(st, serverId, D.siteMod === userId); }
   return st;
 }

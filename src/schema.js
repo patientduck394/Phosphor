@@ -1,5 +1,5 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 30;
+export const SCHEMA_VERSION = 31;
 export const DDL = [
   // version 29: the Message Notebook (little Keydown notes that belong to a person, not a channel)
   'CREATE TABLE IF NOT EXISTS notebook (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, body TEXT NOT NULL DEFAULT \'\', pinned INTEGER NOT NULL DEFAULT 0, color TEXT NOT NULL DEFAULT \'\', created INTEGER NOT NULL, updated INTEGER NOT NULL)',
@@ -215,4 +215,17 @@ export const MIGRATE_25 = [
 // run once when upgrading to version 23: bans (the account is marked banned; the ban list and the device marks are new tables above)
 export const MIGRATE_23 = [
   'ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0',
+];
+
+// run once when upgrading to version 31: Server Tags (a short tag and icon a server hands out), statuses that run out, suspensions that run out,
+// what a site mod may do (a bit list), and who invited a member
+export const MIGRATE_31 = [
+  "ALTER TABLE servers ADD COLUMN tag TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE servers ADD COLUMN tag_icon TEXT NOT NULL DEFAULT ''",
+  'ALTER TABLE users ADD COLUMN tag_server INTEGER',
+  'ALTER TABLE users ADD COLUMN status_until INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE users ADD COLUMN suspend_until INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE site_mods ADD COLUMN perms INTEGER NOT NULL DEFAULT -1',
+  'ALTER TABLE members ADD COLUMN invited_by INTEGER',
+  'ALTER TABLE members ADD COLUMN added_by INTEGER',
 ];

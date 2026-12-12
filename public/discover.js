@@ -54,10 +54,10 @@
       h('div', { class: 'dprev', style: 'background:' + c[0] },
         h('div', { class: 'dp-panel', style: 'background:' + c[1] + ';color:' + c[2] }, h('i', { style: 'background:' + c[3] }), h('span', { style: 'background:' + c[2] + ';opacity:.8' }), h('span', { style: 'background:' + c[2] + ';opacity:.45;width:60%' })),
         h('div', { class: 'dp-chip', style: 'background:' + c[3] })),
-      h('div', { class: 'dbody' }, h('b', { text: it.name }), h('div', { class: 'muted', text: 'by ' + (it.owner ? it.owner.display : 'someone') + ' · ' + it.uses + ' added' }), h('div', { class: 'dlic', title: LICENSE_HINT.CC0, text: 'CC0' }),
+      h('div', { class: 'dbody' }, h('b', { text: it.name }), h('div', { class: 'muted', text: 'by ' + (it.owner ? it.owner.display : 'someone') + ' · ' + it.uses + ' added' }), h('div', { class: 'dlic', title: LICENSE_HINT.CC0, text: 'CC0' }), h('div', { class: 'dusing', title: 'People wearing this theme right now', text: (it.using || 0) + (it.using === 1 ? ' user' : ' users') + ' using' }),
         h('div', { class: 'dfoot' }, h('div', { class: 'dswatch' }, ...c.map((x) => h('i', { style: 'background:' + x }))),
           h('div', { style: 'display:flex;gap:6px' }, !it.mine ? ib('r_flag', 'Report', () => window.PHM && window.PHM.report('item', it.id, { label: it.name })) : null, it.mine ? h('button', { class: 'btn sm dng', text: 'Remove', onclick: A.guard(async () => { await api('DELETE', '/api/discover/' + it.id); refresh(); }) }) : null,
-            h('button', { class: 'btn pri sm', text: 'Add', onclick: () => { if (window.PHS.addTheme({ n: it.name, c, m: t.m, k: t.k, g: t.g, tr: t.tr, a: 'none', s: 1 })) { api('PUT', '/api/library/' + it.id).catch(() => {}); toast('Theme added and switched on!'); } } })))));
+            h('button', { class: 'btn pri sm', text: 'Add', onclick: () => { if (window.PHS.addTheme({ n: it.name, c, m: t.m, k: t.k, g: t.g, tr: t.tr, a: 'none', s: 1, src: it.id })) { api('PUT', '/api/library/' + it.id).catch(() => {}); toast('Theme added and switched on!'); } } })))));
   }
   function emojiCard(it, refresh) {
     const manage = S.servers.filter((s) => myPerm(s, P.MANAGE_EMOJIS));

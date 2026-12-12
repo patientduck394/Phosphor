@@ -3,8 +3,8 @@
 
 import { recordMarks, refuseIfBanned } from './api16.js';
 import { rememberOthers } from './api17.js';
-import { bypassesAutomod, bad, json, clean, cleanName, isColor, USERNAME, hashPw, checkPw, newSession, cookie, rate, inList, standing, need, can, P, ALL_PERMS, DEFAULT_PERMS, channelVisible, saveBlob, dropBlob, imageFromDataUrl, sha256, readJson, cleanSplash } from './lib.js';
-import { publish, brief, usersById, audienceOf, channelFor, viewers, serverMembers, channelOut, serverOut, roleOut, hydrate, mentionsOf, mentionTargets, audit, onlineOf } from './core.js';
+import { SM_ALL, SM_DEFAULT, bypassesAutomod, bad, json, clean, cleanName, isColor, USERNAME, hashPw, checkPw, newSession, cookie, rate, inList, standing, need, can, P, ALL_PERMS, DEFAULT_PERMS, channelVisible, saveBlob, dropBlob, imageFromDataUrl, sha256, readJson, cleanSplash } from './lib.js';
+import { tagOut, publish, brief, usersById, audienceOf, channelFor, viewers, serverMembers, channelOut, serverOut, roleOut, hydrate, mentionsOf, mentionTargets, audit, onlineOf } from './core.js';
 import { badgeMap } from './api10.js';
 
 const NO_NAMES = new Set(['admin', 'administrator', 'system', 'phosphor', 'everyone', 'here', 'deleted', 'root', 'support']);
@@ -16,7 +16,7 @@ const ic = (v) => (typeof v === 'string' ? v.slice(0, 40) : '');
 async function bootstrap(x) {
   if (x.me) await recordMarks(x, x.me.id).catch(() => { });
   const { D, me } = x;
-  const u = await D.first('SELECT id, username, display, color, bio, status_text, avatar, banner, pronouns, created FROM users WHERE id=?', me.id);
+  const u = await D.first('SELECT id, username, display, color, bio, status_text, status_until, tag_server, avatar, banner, pronouns, created FROM users WHERE id=?', me.id);
   const servers = await D.all('SELECT s.* FROM servers s JOIN members m ON m.server_id=s.id WHERE m.user_id=? ORDER BY m.joined', me.id);
   const out = [];
   const emojis = [];
@@ -55,7 +55,7 @@ async function bootstrap(x) {
     const vu = await usersById(D, vr.map((r) => r.user_id));
     voice = vr.map((r) => ({ channel_id: r.channel_id, server_id: r.server_id, user: brief(vu.get(r.user_id)), muted: !!r.muted, deaf: !!r.deaf }));
   }
-  return json({ voice, me: { ...u, avatar: u.avatar || null }, servers: out, dms, reads, friends, emojis, settings, muted, admin: isAdmin(x), mod: !isAdmin(x) && x.D.siteMod === x.me.id, badges: await badgeMap(D, x.env) });
+  return json({ voice, me: { ...u, avatar: u.avatar || null }, servers: out, dms, reads, friends, emojis, settings, muted, admin: isAdmin(x), mod: !isAdmin(x) && x.D.siteMod === x.me.id, mod_perms: isAdmin(x) ? SM_ALL : x.D.siteMod === x.me.id ? (x.D.modPerms == null ? SM_DEFAULT : x.D.modPerms) : 0, badges: await badgeMap(D, x.env) });
 }
 const isAdmin = (x) => (x.env.ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).includes(x.me.username.toLowerCase());
 
@@ -83,9 +83,10 @@ async function login(x) {
   const b = await x.body();
   const ip = req.headers.get('cf-connecting-ip') || 'x';
   await rate(D, 'login:' + ip, 20, 600);
-  const u = await D.first('SELECT id, pw, suspended, suspend_reason FROM users WHERE username=?', String(b.username || '').trim());
+  await D.run('UPDATE users SET suspended=0, suspend_reason=\'\', suspend_until=0 WHERE suspended=1 AND banned=0 AND suspend_until>0 AND suspend_until<=?', Date.now());   // timed suspensions run out by themselves
+  const u = await D.first('SELECT id, pw, suspended, suspend_reason, suspend_until FROM users WHERE username=?', String(b.username || '').trim());
   if (!u || !(await checkPw(String(b.password || ''), u.pw))) bad('That username and password do not match!', 401);
-  if (u.suspended) bad('This account is suspended' + (u.suspend_reason ? ': ' + u.suspend_reason : '') + '!', 403);
+  if (u.suspended) bad('This account is suspended' + (u.suspend_reason ? ': ' + u.suspend_reason : '') + (u.suspend_until ? ' (until ' + new Date(u.suspend_until).toISOString().replace('T', ' ').slice(0, 16) + ' UTC)' : '') + '!', 403);
   await recordMarks(x, u.id);
   const token = await newSession(D, u.id, req.headers.get('user-agent'));
   return await rememberOthers(x, json({ ok: true, id: u.id }, 200, { 'set-cookie': cookie(req, token, 30 * 86400) }), u.id);
@@ -120,8 +121,15 @@ async function patchMe(x) {
     vals.push(clean(b.bio, 600));
   }
   if (b.status_text !== undefined) {
+    const txt = clean(b.status_text, 200);
     sets.push('status_text=?');
-    vals.push(clean(b.status_text, 200));
+    vals.push(txt);
+    // a status lasts a short while (1 hour unless you pick another time); status_for is in minutes and 0 means it never runs out
+    let mins = b.status_for === undefined || b.status_for === null ? 60 : Math.floor(Number(b.status_for));
+    if (!Number.isFinite(mins) || mins < 0) mins = 60;
+    mins = Math.min(mins, 365 * 1440);
+    sets.push('status_until=?');
+    vals.push(txt && mins > 0 ? Date.now() + mins * 60000 : 0);
   }
   if (b.color !== undefined) {
     if (!isColor(b.color)) bad('Pick a color like #ff9b3d!');
@@ -151,7 +159,7 @@ async function patchMe(x) {
     }
   }
   if (sets.length) await D.run(`UPDATE users SET ${sets.join(', ')} WHERE id=?`, ...vals, me.id);
-  const u = await D.first('SELECT id, username, display, color, bio, status_text, avatar, banner, pronouns FROM users WHERE id=?', me.id);
+  const u = await D.first('SELECT u.id, u.username, u.display, u.color, u.bio, u.status_text, u.status_until, u.tag_server, u.avatar, u.banner, u.pronouns, s.tag, s.tag_icon FROM users u LEFT JOIN servers s ON s.id=u.tag_server AND s.tag != \'\' WHERE u.id=?', me.id);
   await publish(env, await audienceOf(D, me.id), 'user_update', { user: { ...brief(u), bio: u.bio, status_text: u.status_text, banner: u.banner, pronouns: u.pronouns } });
   return json({ me: u });
 }
@@ -309,6 +317,12 @@ async function deleteServer(x, m) {
   if (!s) bad('No such server!', 404);
   if (s.owner_id !== me.id && D.siteAdmin !== me.id) bad('Only the owner can delete a server!', 403);
   if (D.siteAdmin === me.id && s.owner_id !== me.id) await (await import('./api7.js')).adminNote(D, me.id, 'delete_server', s.name, 'owner ' + s.owner_id);
+  await purgeServer(D, env, s);
+  return json({ ok: true });
+}
+// take a server and everything in it out of the database (also used when an owner deletes their account)
+export async function purgeServer(D, env, s) {
+  const id = s.id;
   const members = await serverMembers(D, id);
   const chans = (await D.all('SELECT id FROM channels WHERE server_id=?', id)).map((c) => c.id);
   const stmts = [];
@@ -320,11 +334,11 @@ async function deleteServer(x, m) {
   }
   stmts.push(D.stmt('DELETE FROM pick_a WHERE q_id IN (SELECT id FROM pick_q WHERE server_id=?)', id), D.stmt('DELETE FROM pick_q WHERE server_id=?', id), D.stmt('DELETE FROM pick_cfg WHERE server_id=?', id));
   for (const t of ['channels', 'members', 'roles', 'member_roles', 'emojis', 'invites', 'bans', 'audit', 'voice_states', 'webhooks']) stmts.push(D.stmt(`DELETE FROM ${t} WHERE server_id=?`, id));
+  stmts.push(D.stmt('UPDATE users SET tag_server=NULL WHERE tag_server=?', id));
   stmts.push(D.stmt('DELETE FROM servers WHERE id=?', id));
   await D.batch(stmts);
   await dropBlob(D, s.icon);
   await publish(env, members, 'server_delete', { server_id: id });
-  return json({ ok: true });
 }
 async function leaveServer(x, m) {
   const { D, me, env } = x;
@@ -356,7 +370,7 @@ async function listMembers(x, m) {
   const id = Number(m[1]);
   const st = await standing(D, id, me.id);
   if (!st) bad('You are not in that server!', 403);
-  const rows = await D.all('SELECT m.user_id, m.nick, m.joined, m.timeout_until, u.username, u.display, u.color, u.avatar, u.status_text, u.bot FROM members m JOIN users u ON u.id=m.user_id WHERE m.server_id=? ORDER BY lower(u.username) LIMIT 1000', id);
+  const rows = await D.all('SELECT m.user_id, m.nick, m.joined, m.timeout_until, u.username, u.display, u.color, u.avatar, u.status_text, u.status_until, u.bot, ts.tag AS tag, ts.tag_icon AS tag_icon FROM members m JOIN users u ON u.id=m.user_id LEFT JOIN servers ts ON ts.id=u.tag_server AND ts.tag != \'\' AND EXISTS (SELECT 1 FROM members m2 WHERE m2.server_id=ts.id AND m2.user_id=u.id) WHERE m.server_id=? ORDER BY lower(u.username) LIMIT 1000', id);
   const roles = await D.all('SELECT user_id, role_id FROM member_roles WHERE server_id=?', id);
   const byUser = new Map();
   for (const r of roles) {
@@ -365,7 +379,7 @@ async function listMembers(x, m) {
   }
   const online = await onlineOf(x.env, rows.map((r) => r.user_id));
   return json({
-    members: rows.map((r) => ({ id: r.user_id, username: r.username, display: r.display || r.username, color: r.color, avatar: r.avatar || null, nick: r.nick, joined: r.joined, timeout: r.timeout_until, status_text: r.status_text, bot: !!r.bot, role_ids: byUser.get(r.user_id) || [], status: online[r.user_id] || 'offline' })),
+    members: rows.map((r) => ({ id: r.user_id, username: r.username, display: r.display || r.username, color: r.color, avatar: r.avatar || null, nick: r.nick, joined: r.joined, timeout: r.timeout_until, status_text: r.status_text, status_until: r.status_until || 0, tag: tagOut(r), bot: !!r.bot, role_ids: byUser.get(r.user_id) || [], status: online[r.user_id] || 'offline' })),
   });
 }
 

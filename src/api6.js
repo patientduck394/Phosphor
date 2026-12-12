@@ -154,7 +154,11 @@ async function itemsOut(D, rows, me) {
   const users = await usersById(D, rows.map((r) => r.owner_id));
   const lib = rows.length ? await D.all(`SELECT item_id FROM library WHERE user_id=? AND item_id IN (${rows.map(() => '?').join(',')})`, me.id, ...rows.map((r) => r.id)) : [];
   const ctx = { me: me.id, saved: new Set(lib.map((r) => r.item_id)) };
-  return rows.map((r) => itemOut(r, users, ctx));
+  // how many people are wearing a theme right now (the app tells us which Discover theme is switched on in the setting theme_src)
+  const themeIds = rows.filter((r) => r.kind === 'theme').map((r) => String(r.id));
+  const using = new Map();
+  if (themeIds.length) for (const r of await D.all(`SELECT v, COUNT(*) AS n FROM settings WHERE k='theme_src' AND v IN (${themeIds.map(() => '?').join(',')}) GROUP BY v`, ...themeIds)) using.set(r.v, r.n);
+  return rows.map((r) => { const o = itemOut(r, users, ctx); if (r.kind === 'theme') o.using = using.get(String(r.id)) || 0; return o; });
 }
 async function listDiscover(x) {
   const { D, me, url } = x;

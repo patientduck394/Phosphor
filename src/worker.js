@@ -2,8 +2,8 @@
 // A Cloudflare Worker + D1 database + one Durable Object (the live connection hub).
 // Everything under /api is handled here, /ws opens the live connection, and the pages come from /public.
 
-import { HttpError, json, db, bad, authUser, readJson } from './lib.js';
-import { DDL, SCHEMA_VERSION, MIGRATE_30, MIGRATE_2, MIGRATE_3, MIGRATE_4, MIGRATE_5, MIGRATE_6, MIGRATE_8, MIGRATE_9, MIGRATE_10, MIGRATE_11, MIGRATE_13, MIGRATE_14, MIGRATE_15, MIGRATE_16, MIGRATE_17, MIGRATE_18, MIGRATE_19, MIGRATE_23, MIGRATE_25, MIGRATE_28 } from './schema.js';
+import { HttpError, json, db, bad, authUser, readJson, SM_DEFAULT, SM_ALL } from './lib.js';
+import { DDL, SCHEMA_VERSION, MIGRATE_31, MIGRATE_30, MIGRATE_2, MIGRATE_3, MIGRATE_4, MIGRATE_5, MIGRATE_6, MIGRATE_8, MIGRATE_9, MIGRATE_10, MIGRATE_11, MIGRATE_13, MIGRATE_14, MIGRATE_15, MIGRATE_16, MIGRATE_17, MIGRATE_18, MIGRATE_19, MIGRATE_23, MIGRATE_25, MIGRATE_28 } from './schema.js';
 import { routes } from './api.js';
 import { routes2 } from './api2.js';
 import { routes3 } from './api3.js';
@@ -22,11 +22,12 @@ import { routes15 } from './api15.js';
 import { routes16, whoIs, deviceCookie } from './api16.js';
 import { routes17 } from './api17.js';
 import { routes18 } from './api18.js';
+import { routes19, sweepStatuses } from './api19.js';
 import { audienceOf } from './core.js';
 
 export { Hub } from './hub.js';
 
-const ALL = [...routes, ...routes2, ...routes3, ...routes4, ...routes5, ...routes6, ...routes7, ...routes8, ...routes9, ...routes10, ...routes11, ...routes12, ...routes13, ...routes14, ...routes15, ...routes16, ...routes17, ...routes18];
+const ALL = [...routes, ...routes2, ...routes3, ...routes4, ...routes5, ...routes6, ...routes7, ...routes8, ...routes9, ...routes10, ...routes11, ...routes12, ...routes13, ...routes14, ...routes15, ...routes16, ...routes17, ...routes18, ...routes19];
 let ready = false;
 
 async function ensureSchema(env) {
@@ -42,6 +43,7 @@ async function ensureSchema(env) {
   if (have < SCHEMA_VERSION) {
     await D.batch(DDL.map((s) => D.stmt(s)));
     if (have < 2) for (const q of MIGRATE_2) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
+    if (have < 31) for (const q of MIGRATE_31) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
     if (have < 30) for (const q of MIGRATE_30) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
     if (have < 28) for (const q of MIGRATE_28) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
     if (have < 25) for (const q of MIGRATE_25) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
@@ -104,6 +106,9 @@ async function route(req, env, url) {
     if (me && (env.ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(String(me.username).toLowerCase())) D.siteAdmin = me.id;
     // site mods (the MODS list) are a smaller kind of admin: they can run every server and handle reports, but cannot ban or suspend accounts, delete servers, give badges, speak as others or edit others' messages
     else if (me && ((env.MODS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(String(me.username).toLowerCase()) || (await D.first('SELECT 1 AS x FROM site_mods WHERE user_id=?', me.id).catch(() => null)))) D.siteMod = me.id;
+    if (me && D.siteMod === me.id) { const pr = await D.first('SELECT perms FROM site_mods WHERE user_id=?', me.id).catch(() => null); D.modPerms = pr && pr.perms >= 0 ? pr.perms : SM_DEFAULT; }
+    if (me && D.siteAdmin === me.id) D.modPerms = SM_ALL;
+    sweepStatuses(env, D);   // statuses that ran out are cleared (at most every half minute)
     let cache;
     const who = whoIs(req);
     const x = { env, D, req, url, me, who, body: (limit) => (cache ||= readJson(req, limit)) };
