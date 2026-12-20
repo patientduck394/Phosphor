@@ -35,6 +35,8 @@ async function setServerTag(x, m) {
   if (!s) bad('No such server!', 404);
   const tag = clean(b.tag, 8).trim().toUpperCase();
   if (tag && !TAG_RE.test(tag)) bad('A tag is 3 to 5 letters or numbers!');
+  const tagColor = b.color === undefined ? (s.tag_color || '') : String(b.color).toLowerCase();
+  if (tagColor && !/^#[0-9a-f]{6}$/.test(tagColor)) bad('Choose a valid tag color!');
   let icon = s.tag_icon || '';
   if (b.icon !== undefined) {
     const old = /^b:(\d+)$/.exec(icon);
@@ -46,13 +48,13 @@ async function setServerTag(x, m) {
     } else bad('Pick one of the icons, or upload a small picture!');
     if (old && old[1] !== (/^b:(\d+)$/.exec(icon) || [])[1]) await dropBlob(D, Number(old[1])).catch(() => {});
   }
-  await D.run('UPDATE servers SET tag=?, tag_icon=? WHERE id=?', tag, tag ? icon : '', sid);
+  await D.run('UPDATE servers SET tag=?, tag_icon=?, tag_color=? WHERE id=?', tag, tag ? icon : '', tag ? tagColor : '', sid);
   if (!tag) await D.run('UPDATE users SET tag_server=NULL WHERE tag_server=?', sid);
   const row = await D.first('SELECT * FROM servers WHERE id=?', sid);
   const people = await serverMembers(D, sid);
   await publish(env, people, 'server_update', { server: serverOut(row) });
   // everyone who wears this tag gets their new look (the live list of people refreshes with it)
-  await publish(env, people, 'tag_update', { server_id: sid, tag: tag ? { t: tag, i: row.tag_icon } : null });
+  await publish(env, people, 'tag_update', { server_id: sid, tag: tag ? { t: tag, i: row.tag_icon, c: row.tag_color } : null });
   return json({ server: serverOut(row) });
 }
 // wear the tag of one of your servers (or none)
@@ -66,7 +68,7 @@ async function wearTag(x) {
     if (!(await D.first('SELECT 1 AS x FROM members WHERE server_id=? AND user_id=?', sid, me.id))) bad('You can only wear the tag of a server you are in!', 403);
   } else sid = null;
   await D.run('UPDATE users SET tag_server=? WHERE id=?', sid, me.id);
-  const u = await D.first('SELECT u.id, u.username, u.display, u.color, u.avatar, u.bot, s.tag, s.tag_icon FROM users u LEFT JOIN servers s ON s.id=u.tag_server WHERE u.id=?', me.id);
+  const u = await D.first('SELECT u.id, u.username, u.display, u.color, u.avatar, u.bot, s.tag, s.tag_icon, s.tag_color FROM users u LEFT JOIN servers s ON s.id=u.tag_server WHERE u.id=?', me.id);
   await publish(env, await audienceOf(D, me.id), 'user_update', { user: brief(u) });
   return json({ tag_server: sid, tag: tagOut(u) || null });
 }

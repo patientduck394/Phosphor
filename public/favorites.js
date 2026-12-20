@@ -11,8 +11,14 @@
   const clip = (t, n) => { t = String(t || '').replace(/[*_~`|]{1,3}/g, '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
   // ---------- loading and asking ----------
+  const category = (c) => ({ ...c, items: Array.isArray(c.items) ? c.items : [] });
   async function load() {
-    try { const r = await api('GET', '/api/favorites'); F.cats = r.cats || []; F.loaded = true; } catch (e) { F.loaded = true; }
+    try {
+      const r = await api('GET', '/api/favorites');
+      if (!Array.isArray(r.cats)) throw new Error('Favorites could not be loaded.');
+      F.cats = r.cats.map(category);
+    } catch (e) { toast(e.message || 'Favorites could not be loaded.', true); }
+    F.loaded = true;
     if (S.cur.kind === 'favs') { A.renderSide(); A.renderMain(); }
   }
   const kindOfChannel = (id) => { const f = A.chanById(id); return f && f.ch.type === 'thread' ? 'thread' : 'channel'; };
@@ -37,10 +43,12 @@
       const name = inp.value.trim();
       if (!name) { inp.focus(); return; }
       const c = await api('POST', '/api/favorites/cats', { name });
-      F.cats.push(c);
+      if (!c || c.id == null) throw new Error('Category could not be confirmed. Refresh Favorites before trying again.');
+      const cat = category(c);
+      F.cats.push(cat);
       d.close();
       if (S.cur.kind === 'favs') { A.renderSide(); A.renderMain(); }
-      if (then) await then(c);
+      if (then) await then(cat);
     });
     const d = dialog('New category', h('div', {}, inp), [h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => d.close() }), h('button', { class: 'btn pri', type: 'button', text: 'Create', onclick: go })]);
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go({ currentTarget: null }); });

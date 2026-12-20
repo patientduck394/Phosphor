@@ -501,6 +501,54 @@ html[data-design=clean] .gp-wave { background: var(--bg3); }
   html[data-design=clean] .cbox .ib:not(.send-btn) { flex-basis: 28px; width: 28px; }
 }
 
+/* Color wells stay flat and show the selected color without a glow. */
+html[data-design=clean] input[type=color],
+html[data-design=clean] input[type=color]:hover {
+  background: var(--cv, var(--input)) !important;
+  border: 1px solid color-mix(in srgb, var(--text) 25%, transparent) !important;
+  box-shadow: none !important;
+  transform: none;
+}
+html[data-design=clean] input[type=color]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Transparent panels show the theme background without colored glows. */
+html[data-design=clean][data-tr] .shell,
+html[data-design=clean][data-glass] .shell {
+  background: var(--bg);
+}
+html[data-design=clean][data-glass] :is(.tabbar, .rail, .sidebar, .main, .members, .sidepanel, .cbox, .pop, .menu, .ac, .modal, .prof) {
+  box-shadow: none !important;
+}
+html[data-design=clean][data-tr] :is(.cbox, .pop, .menu, .ac, .modal, .prof) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-design=clean][data-glass] :is(.cbox, .pop, .menu, .ac, .modal, .prof) {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+html[data-design=clean][data-tr] .chatcol .dock { background: transparent !important; }
+html[data-design=clean] .chatcol .dock { background: transparent !important; }
+html[data-design=clean][data-tr] .cbox {
+  background: color-mix(in srgb, var(--cbox) var(--tr-box, 100%), transparent) !important;
+}
+html[data-design=clean] .chatcol .dock { padding-top: 0; }
+html[data-design=clean] .chatcol .dock .typing:empty { display: none; }
+html[data-design=clean] .chatcol .dock .comp { padding-bottom: 10px; }
+
+/* Keep Discover's controls aligned at the same height. */
+html[data-design=clean] .dbar { align-items: center; flex-wrap: wrap; }
+html[data-design=clean] .dbar :is(input, select, .btn) {
+  box-sizing: border-box;
+  height: 38px;
+  min-height: 38px;
+  margin: 0;
+}
+html[data-design=clean] .dbar input { min-width: min(180px, 100%); }
+
 /* Separate the conversation and people panels with a quiet edge. */
 html[data-design=clean] .main {
   margin: 8px 8px 8px 0;
@@ -990,8 +1038,8 @@ html[data-design=clean] .stag {
   padding: 2px 8px;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-t);
+  background: var(--tag-color, var(--accent));
+  color: var(--tag-text, var(--accent-t));
   font-weight: 700;
 }
 html[data-design=clean] .stag svg { color: inherit; }

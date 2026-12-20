@@ -681,29 +681,31 @@
   });
   function tagEditor(s) {
     let icon = s.tag_icon || '', custom = null;
+    const color = h('input', { type: 'color', value: s.tag_color || '#03cfa4', 'aria-label': 'Server tag color', style: 'width:48px;height:32px' });
     const text = h('input', { type: 'text', maxlength: 5, value: s.tag || '', placeholder: 'ABCD', style: 'width:110px;text-transform:uppercase;font-weight:700;letter-spacing:.06em' });
     const prev = h('div', { style: 'margin:6px 0' });
     const grid = h('div', { class: 'tagicons' });
     const draw = () => {
       prev.textContent = '';
       const t = text.value.trim().toUpperCase();
-      prev.append(h('span', { class: 'muted', text: 'Looks like: ' }), t.length >= 3 ? A.tagEl({ t, i: custom ? '' : icon }) || '' : h('span', { class: 'muted', text: 'type 3 to 5 letters or numbers' }));
+      prev.append(h('span', { class: 'muted', text: 'Looks like: ' }), t.length >= 3 ? A.tagEl({ t, i: custom ? '' : icon, c: color.value }) || '' : h('span', { class: 'muted', text: 'type 3 to 5 letters or numbers' }));
       if (custom && t.length >= 3) { const pic = h('img', { src: custom, alt: '', style: 'width:16px;height:16px;border-radius:4px;margin-left:6px;vertical-align:middle' }); prev.append(pic); }
       grid.textContent = '';
       grid.append(h('button', { type: 'button', class: 'tagic' + (!icon && !custom ? ' on' : ''), title: 'No icon', text: 'none', onclick: () => { icon = ''; custom = null; draw(); } }));
       for (const n of TAG_ICONS) grid.append(h('button', { type: 'button', class: 'tagic' + (!custom && icon === 'p:' + n ? ' on' : ''), title: n, onclick: () => { icon = 'p:' + n; custom = null; draw(); } }, A.ico(n)));
     };
     text.addEventListener('input', draw);
+    color.addEventListener('input', draw);
     const up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml', class: 'hide', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { custom = await tagPicture(f); icon = ''; draw(); } catch (x) { toast(x.message, true); } } });
     const save = h('button', { class: 'btn pri sm', type: 'button', text: 'Save tag', onclick: guard(async () => {
       const t = text.value.trim().toUpperCase();
       if (t && !/^[A-Z0-9]{3,5}$/.test(t)) return toast('A tag is 3 to 5 letters or numbers!', true);
-      const body = { tag: t }; if (custom) body.icon = custom; else if (icon !== (s.tag_icon || '')) body.icon = icon;
+      const body = { tag: t, color: color.value }; if (custom) body.icon = custom; else if (icon !== (s.tag_icon || '')) body.icon = icon;
       const r = await api('PUT', '/api/servers/' + s.id + '/tag', body);
       Object.assign(s, r.server); toast(t ? 'Server tag saved!' : 'Server tag removed!');
     }) });
     draw();
-    return h('div', { class: 'tagbox' }, h('label', { class: 'f', text: 'Server tag' }), h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: '3 to 5 letters with an icon. Members can wear it after their name. Leave it empty for no tag!' }), h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, text, h('button', { class: 'btn sm', type: 'button', text: 'Upload an icon', onclick: () => up.click() }), up, save), prev, grid);
+    return h('div', { class: 'tagbox' }, h('label', { class: 'f', text: 'Server tag' }), h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: '3 to 5 letters with an icon. Members can wear it after their name. Leave it empty for no tag!' }), h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, text, color, h('button', { class: 'btn sm', type: 'button', text: 'Upload an icon', onclick: () => up.click() }), up, save), prev, grid);
   }
   function overview(el, s) {
     const name = h('input', { type: 'text', maxlength: 60, value: s.name });
@@ -1443,7 +1445,7 @@
       const body = h('div', {}, ...field('Name', name), ...field('Start from', start),
         h('div', { class: 'th-grid' }, ...labels.map((l, i) => h('label', {}, l, inputs[i]))),
         h('div', { class: 'th-grid' }, h('label', {}, 'Animation style (how the app moves)', mo)),
-        h('label', { class: 'perm', style: 'display:flex;gap:10px;align-items:flex-start;margin:10px 0' }, gBox, h('span', {}, h('b', { text: 'Frosted glass' }), h('div', { class: 'muted', style: 'font-size:12px', text: 'Panels get a soft inner glow (no offset) in the color of their outline, and see-through panels blur what is behind them.' }))),
+        h('label', { class: 'perm', style: 'display:flex;gap:10px;align-items:flex-start;margin:10px 0' }, gBox, h('span', {}, h('b', { text: 'Frosted glass' }), h('div', { class: 'muted', style: 'font-size:12px', text: 'Softens the background behind transparent message boxes and popups.' }))),
         h('h4', { text: 'Transparent UI', style: 'margin:12px 0 4px' }),
         h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: '0% is solid. Higher shows more of the background behind that part.' }),
         ...A.THEME_TR.map(([label], i) => h('div', { style: 'display:flex;align-items:center;gap:10px;margin:4px 0' }, h('span', { style: 'flex:0 0 190px;font-size:13px', text: label }), trIn[i], trVals[i])),

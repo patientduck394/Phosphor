@@ -248,7 +248,12 @@
   const tagEl = (tag) => {
     if (!tag || !tag.t) return null;
     const pic = /^b:(\d+)$/.exec(tag.i || ''), pre = /^p:([a-z0-9-]+)$/.exec(tag.i || '');
-    return h('span', { class: 'stag', title: 'Server tag: ' + tag.t }, pic ? h('img', { src: blobUrl(Number(pic[1])), alt: '', loading: 'lazy' }) : pre ? ico(pre[1]) : null, h('b', { text: tag.t }));
+    const el = h('span', { class: 'stag', title: 'Server tag: ' + tag.t }, pic ? h('img', { src: blobUrl(Number(pic[1])), alt: '', loading: 'lazy' }) : pre ? ico(pre[1]) : null, h('b', { text: tag.t }));
+    if (/^#[0-9a-f]{6}$/i.test(tag.c || '')) {
+      el.style.setProperty('--tag-color', tag.c);
+      el.style.setProperty('--tag-text', lumOf(tag.c) > 0.45 ? '#1a0d00' : '#ffffff');
+    }
+    return el;
   };
   const isMuted = (kind, id) => S.muted.has(kind + ':' + id);
 

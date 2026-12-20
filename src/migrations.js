@@ -3,7 +3,7 @@ import * as schema from './schema.js';
 
 // Preserve the original upgrade order. Each upgrade and the version marker
 // are submitted in one D1 batch, which rolls back if any statement fails.
-const versions = [2, 32, 31, 30, 28, 25, 24, 19, 18, 17, 16, 15, 14, 13, 11, 10, 9, 8, 6, 5, 4, 3];
+const versions = [2, 32, 31, 30, 28, 25, 24, 19, 18, 17, 16, 15, 14, 13, 11, 10, 9, 8, 6, 5, 4, 3, 35];
 
 export async function migrate(env) {
   const D = db(env);

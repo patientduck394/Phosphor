@@ -170,7 +170,11 @@ html body .ap-ed,html body .ap-ed *,html body .ap-gut,html body .ap-act,html bod
     };
     const drawEmpty = () => { main.textContent = ''; main.append(h('div', { class: 'ap-empty' }, h('b', { text: 'Make your first app!' }), h('p', { text: 'Apps are bots written in BotScript. They answer messages, react, moderate and even make Pally designs.' }), h('button', { class: 'btn pri', type: 'button', text: 'New app', onclick: create }))); main.append(REFERENCE()); };
     const create = async () => {
-      try { const d = await api('POST', '/api/bots', { code: template }); toast('App made!'); await load(d.bot.id); } catch (e) { toast(e.message || 'That did not work!', true); }
+      try {
+        const d = await api('POST', '/api/bots', { code: template });
+        if (!d || !d.bot || d.bot.id == null) throw new Error('App creation could not be confirmed. Refresh My Apps before trying again.');
+        toast('App made!'); await load(d.bot.id);
+      } catch (e) { toast(e.message || 'That did not work!', true); }
     };
     const open = async (id) => {
       cur = id; drawSide();

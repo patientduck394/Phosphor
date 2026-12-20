@@ -1,5 +1,5 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 34;
+export const SCHEMA_VERSION = 35;
 export const DDL = [
   // version 34: Apps (bots written in BotScript): the app, where it is installed, what it remembers, its private copies of Pally designs and its log
   "CREATE TABLE IF NOT EXISTS bots (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, public INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL)",
@@ -245,4 +245,9 @@ export const MIGRATE_31 = [
 export const MIGRATE_32 = [
   "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''",
   "CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(lower(email)) WHERE email != ''",
+];
+
+// Optional color for a server's wearable tag. Empty keeps the theme default.
+export const MIGRATE_35 = [
+  "ALTER TABLE servers ADD COLUMN tag_color TEXT NOT NULL DEFAULT ''",
 ];

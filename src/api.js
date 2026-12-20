@@ -184,7 +184,7 @@ async function patchMe(x) {
     }
   }
   if (sets.length) await D.run(`UPDATE users SET ${sets.join(', ')} WHERE id=?`, ...vals, me.id);
-  const u = await D.first('SELECT u.id, u.username, u.display, u.color, u.bio, u.status_text, u.status_until, u.tag_server, u.avatar, u.banner, u.pronouns, s.tag, s.tag_icon FROM users u LEFT JOIN servers s ON s.id=u.tag_server AND s.tag != \'\' WHERE u.id=?', me.id);
+  const u = await D.first('SELECT u.id, u.username, u.display, u.color, u.bio, u.status_text, u.status_until, u.tag_server, u.avatar, u.banner, u.pronouns, s.tag, s.tag_icon, s.tag_color FROM users u LEFT JOIN servers s ON s.id=u.tag_server AND s.tag != \'\' WHERE u.id=?', me.id);
   await publish(env, await audienceOf(D, me.id), 'user_update', { user: { ...brief(u), bio: u.bio, status_text: u.status_text, banner: u.banner, pronouns: u.pronouns } });
   return json({ me: u });
 }
@@ -395,7 +395,7 @@ async function listMembers(x, m) {
   const id = Number(m[1]);
   const st = await standing(D, id, me.id);
   if (!st) bad('You are not in that server!', 403);
-  const rows = await D.all('SELECT m.user_id, m.nick, m.joined, m.timeout_until, u.username, u.display, u.color, u.avatar, u.status_text, u.status_until, u.bot, ts.tag AS tag, ts.tag_icon AS tag_icon FROM members m JOIN users u ON u.id=m.user_id LEFT JOIN servers ts ON ts.id=u.tag_server AND ts.tag != \'\' AND EXISTS (SELECT 1 FROM members m2 WHERE m2.server_id=ts.id AND m2.user_id=u.id) WHERE m.server_id=? ORDER BY lower(u.username) LIMIT 1000', id);
+  const rows = await D.all('SELECT m.user_id, m.nick, m.joined, m.timeout_until, u.username, u.display, u.color, u.avatar, u.status_text, u.status_until, u.bot, ts.tag AS tag, ts.tag_icon AS tag_icon, ts.tag_color AS tag_color FROM members m JOIN users u ON u.id=m.user_id LEFT JOIN servers ts ON ts.id=u.tag_server AND ts.tag != \'\' AND EXISTS (SELECT 1 FROM members m2 WHERE m2.server_id=ts.id AND m2.user_id=u.id) WHERE m.server_id=? ORDER BY lower(u.username) LIMIT 1000', id);
   const roles = await D.all('SELECT user_id, role_id FROM member_roles WHERE server_id=?', id);
   const byUser = new Map();
   for (const r of roles) {
