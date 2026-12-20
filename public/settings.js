@@ -1112,7 +1112,7 @@
     return u ? { id, username: u.username, display: u.display || u.username, color: u.color, avatar: u.avatar || null, banner: u.banner || null, created: null, bio: u.bio || null, status_text: u.status_text || null, pronouns: u.pronouns || null } : null;
   }
   async function profile(id, anchor, serverId) {
-    const hit = profCache.get(id);
+    const hit = id === S.me.id ? null : profCache.get(id);
     const fresh = !!hit && Date.now() - hit.t < 60000;
     const req = fresh ? Promise.resolve(hit.r) : api('GET', '/api/users/' + id).then((r) => { profCache.set(id, { r, t: Date.now() }); return r; });
     req.catch(() => {});
@@ -1150,6 +1150,14 @@
     const s = serverId && srv(serverId);
     const card = h('div', { class: 'pop prof' }, h('div', { class: 'ban', style: 'background:' + (u.banner || u.color) }), h('div', { class: 'in' }, avatar(u, '', S.me.id === id ? 'online' : (S.status || {})[id] || (mem && mem.status) || 'offline'), h('h3', { style: 'margin:8px 0 0', text: (mem && mem.nick) || u.display }), h('div', { class: 'muted', text: '@' + u.username + (u.pronouns ? ' · ' + u.pronouns : '') }), u.status_text ? h('div', {}, A.rich(u.status_text)) : null, u.bio ? h('p', { style: 'white-space:pre-wrap;margin:8px 0' }, A.rich(u.bio, true)) : null));
     const inn = card.querySelector('.in');
+    const heading = card.querySelector('h3');
+    A.styleName(heading, null, u.color);
+    const badge = A.tagEl(u.tag);
+    if (badge) {
+      const nameRow = h('div', { class: 'prof-name' });
+      heading.replaceWith(nameRow);
+      nameRow.append(heading, badge);
+    }
     {
       const bw = window.PHBG && window.PHBG.row(id);
       const hn0 = card.querySelector('h3');
@@ -1168,7 +1176,7 @@
       inn.append(h('div', { class: 'stline', style: '--stc:' + sd.c }, h('i', {}, ico(sd.i)), sd.n));
     }
     if (partial) inn.append(h('div', { class: 'sk-line', style: 'width:70%' }), h('div', { class: 'sk-line', style: 'width:45%' }));
-    else inn.append(h('div', { class: 'muted', style: 'font-size:12px', text: 'Joined Phosphor ' + new Date(u.created).toLocaleDateString() }));
+    else if (u.created) inn.append(h('div', { class: 'muted', style: 'font-size:12px', text: 'Joined Phosphor ' + new Date(u.created).toLocaleDateString() }));
     if (id === S.me.id) inn.append(h('div', { style: 'display:flex;gap:8px;margin-top:12px' }, h('button', { class: 'btn pri sm', type: 'button', text: 'Edit profile', onclick: () => { A.closePop(); userSettings(); } })));
     if (id !== S.me.id && !partial) {
       const note = h('textarea', { rows: 2, maxlength: 300, class: 'pnote', placeholder: 'Click to add a private note (only you see it)' });
@@ -1334,10 +1342,12 @@
     const nav = h('nav');
     const pane = h('div', { class: 'pane' });
     const draw = () => {
+      const scroll = nav.scrollLeft;
       nav.textContent = '';
       for (const [k, l] of tabs) nav.append(h('button', { class: cur === k ? 'on' : '', text: l, onclick: () => { cur = k; draw(); } }));
       nav.append(h('button', { text: 'Switch account', onclick: () => { m.close(); switchAccounts(); } }));
       nav.append(h('button', { style: 'color:var(--danger)', text: 'Sign out', onclick: guard(async () => { await api('POST', '/api/logout'); m.close(); S.me = null; A.closeSocket(); location.href = '/'; }) }));
+      nav.scrollLeft = scroll;
       pane.textContent = '';
       ({ profile: pProfile, look: pLook, notify: pNotify, security: pSecurity, about: pAbout, admin: pAdmin })[cur](pane);
     };
@@ -1397,9 +1407,13 @@
       const newStatus = A.profileToTokens(st.value);
       if (newStatus !== (u.status_text || '') || durTouched) { body.status_text = newStatus; body.status_for = mins(dur.value); }
       if (av.value !== undefined) body.avatar = av.value;
-      if ((tagSel.value || '') !== (u.tag_server ? String(u.tag_server) : '')) { const tr = await api('PUT', '/api/me/tag', { server_id: tagSel.value ? Number(tagSel.value) : null }); u.tag_server = tr.tag_server; }
+      if ((tagSel.value || '') !== (u.tag_server ? String(u.tag_server) : '')) {
+        const tr = await api('PUT', '/api/me/tag', { server_id: tagSel.value ? Number(tagSel.value) : null });
+        A.updateUser({ id: u.id, tag_server: tr.tag_server, tag: tr.tag });
+      }
       const r = await api('PATCH', '/api/me', body);
-      Object.assign(S.me, r.me);
+      A.updateUser(r.me);
+      profCache.delete(u.id);
       A.render();
       toast('Saved!');
     }) })));
@@ -1638,4 +1652,5 @@
     const m = modal('Open a Radii file', body, h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => m.close() }));
   }
   window.PHS = { switchAccounts, categoryMenu, markAllRead, railMenu, markServerRead, kdViewer, radiiOpen, cropDialog, eventsDialog, refreshEvents: () => evRedraw && document.querySelector('.evlist') && evRedraw(), pollDialog, threadDialog, quickSwitch, markRead, addServer, serverMenu, channelEditor, channelMenu, serverSettings, profile, addFriend, newDm, userSettings, picker: A.picker, invite, modal, addTheme, memberMenu };
+  window.PHS.invalidateProfile = (id) => profCache.delete(id);
 })();

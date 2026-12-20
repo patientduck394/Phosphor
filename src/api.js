@@ -56,7 +56,8 @@ async function bootstrap(x) {
     const vu = await usersById(D, vr.map((r) => r.user_id));
     voice = vr.map((r) => ({ channel_id: r.channel_id, server_id: r.server_id, user: brief(vu.get(r.user_id)), muted: !!r.muted, deaf: !!r.deaf }));
   }
-  return json({ voice, me: { ...u, avatar: u.avatar || null }, servers: out, dms, reads, friends, emojis, settings, muted, admin: isAdmin(x), mod: !isAdmin(x) && x.D.siteMod === x.me.id, mod_perms: isAdmin(x) ? SM_ALL : x.D.siteMod === x.me.id ? (x.D.modPerms == null ? SM_DEFAULT : x.D.modPerms) : 0, badges: await badgeMap(D, x.env) });
+  const worn = servers.find((s) => s.id === u.tag_server);
+  return json({ voice, me: { ...u, avatar: u.avatar || null, tag: tagOut(worn) || null }, servers: out, dms, reads, friends, emojis, settings, muted, admin: isAdmin(x), mod: !isAdmin(x) && x.D.siteMod === x.me.id, mod_perms: isAdmin(x) ? SM_ALL : x.D.siteMod === x.me.id ? (x.D.modPerms == null ? SM_DEFAULT : x.D.modPerms) : 0, badges: await badgeMap(D, x.env) });
 }
 const isAdmin = (x) => (x.env.ADMINS || '').split(',').map((s) => s.trim().toLowerCase()).includes(x.me.username.toLowerCase());
 
@@ -186,17 +187,17 @@ async function patchMe(x) {
   if (sets.length) await D.run(`UPDATE users SET ${sets.join(', ')} WHERE id=?`, ...vals, me.id);
   const u = await D.first('SELECT u.id, u.username, u.display, u.color, u.bio, u.status_text, u.status_until, u.tag_server, u.avatar, u.banner, u.pronouns, s.tag, s.tag_icon, s.tag_color FROM users u LEFT JOIN servers s ON s.id=u.tag_server AND s.tag != \'\' WHERE u.id=?', me.id);
   await publish(env, await audienceOf(D, me.id), 'user_update', { user: { ...brief(u), bio: u.bio, status_text: u.status_text, banner: u.banner, pronouns: u.pronouns } });
-  return json({ me: u });
+  return json({ me: { ...u, tag: tagOut(u) || null } });
 }
 async function getUser(x, m) {
   const { D, me } = x;
   const id = Number(m[1]);
-  const u = await D.first('SELECT id, username, display, color, bio, status_text, avatar, banner, pronouns, created FROM users WHERE id=?', id);
+  const u = await D.first("SELECT u.id, u.username, u.display, u.color, u.bio, u.status_text, u.avatar, u.banner, u.pronouns, u.created, s.tag, s.tag_icon, s.tag_color FROM users u LEFT JOIN servers s ON s.id=u.tag_server AND s.tag!='' AND EXISTS (SELECT 1 FROM members m WHERE m.server_id=s.id AND m.user_id=u.id) WHERE u.id=?", id);
   if (!u) bad('Nobody has that id!', 404);
   const mutual = await D.all('SELECT s.id, s.name, s.icon FROM servers s JOIN members a ON a.server_id=s.id AND a.user_id=? JOIN members b ON b.server_id=s.id AND b.user_id=?', me.id, id);
   const fr = await D.first('SELECT state FROM friends WHERE user_id=? AND other_id=?', me.id, id);
   const note = await D.first('SELECT note FROM user_notes WHERE user_id=? AND target_id=?', me.id, id);
-  return json({ user: u, mutual, friend_state: fr ? fr.state : null, note: note ? note.note : '' });
+  return json({ user: { ...u, tag: tagOut(u) || null }, mutual, friend_state: fr ? fr.state : null, note: note ? note.note : '' });
 }
 async function setSettings(x) {
   const { D, me } = x;

@@ -69,7 +69,7 @@ async function wearTag(x) {
   } else sid = null;
   await D.run('UPDATE users SET tag_server=? WHERE id=?', sid, me.id);
   const u = await D.first('SELECT u.id, u.username, u.display, u.color, u.avatar, u.bot, s.tag, s.tag_icon, s.tag_color FROM users u LEFT JOIN servers s ON s.id=u.tag_server WHERE u.id=?', me.id);
-  await publish(env, await audienceOf(D, me.id), 'user_update', { user: brief(u) });
+  await publish(env, await audienceOf(D, me.id), 'user_update', { user: { ...brief(u), tag: tagOut(u) || null, tag_server: sid } });
   return json({ tag_server: sid, tag: tagOut(u) || null });
 }
 

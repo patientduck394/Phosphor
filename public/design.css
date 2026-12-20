@@ -501,6 +501,37 @@ html[data-design=clean] .gp-wave { background: var(--bg3); }
   html[data-design=clean] .cbox .ib:not(.send-btn) { flex-basis: 28px; width: 28px; }
 }
 
+/* The profile name is a button, with the same quiet hover as before. */
+.me button.who {
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.me button.who:hover { background: var(--hover); }
+.me button.who:focus-visible { outline: 2px solid var(--accent); }
+.prof-name { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .sgrid { grid-template-columns: minmax(0, 1fr); }
+  .sgrid nav {
+    display: flex;
+    min-width: 0;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dim) transparent;
+  }
+  .sgrid nav button { flex: 0 0 auto; width: auto; white-space: nowrap; }
+}
+
 /* Color wells stay flat and show the selected color without a glow. */
 html[data-design=clean] input[type=color],
 html[data-design=clean] input[type=color]:hover {
