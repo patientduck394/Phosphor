@@ -491,7 +491,6 @@ html[data-design=clean] .btn:focus-visible {
   outline-offset: 2px;
 }
 html[data-design=clean] .rail .si:not(.on):not(.home):not(:has(> img)) {
-  box-shadow: inset 0 0 0 1px var(--surface-edge);
   color: var(--text) !important;
 }
 /* Keep ordinary chat surfaces flat; message styling stays intact. */
@@ -887,4 +886,127 @@ html[data-design=clean] .ptab.tpop { animation: none; }
 html[data-design=clean] .sgrid nav button.on {
   box-shadow: none;
   background: var(--button-surface);
+}
+
+/* Shared action shapes. Theme colors remain the source of every surface. */
+html[data-design=clean] {
+  --action-surface: color-mix(in srgb, var(--text) 10%, var(--panel));
+  --action-hover: color-mix(in srgb, var(--text) 16%, var(--panel));
+  --action-danger: color-mix(in srgb, var(--danger) 16%, var(--panel));
+  --action-danger-hover: color-mix(in srgb, var(--danger) 25%, var(--panel));
+  --action-radius: 999px;
+}
+html[data-design=clean] .btn:not(.ptag):not(.cy) {
+  --button-bg: var(--action-surface);
+  --button-over: var(--action-hover);
+  --button-border: transparent;
+  border-radius: var(--action-radius);
+  box-shadow: none;
+  transform: none;
+}
+html[data-design=clean] .btn.pri:not(.ptag),
+html[data-design=clean] .btn[data-variant=primary]:not(.ptag) {
+  --button-bg: var(--accent);
+  --button-fg: var(--accent-t);
+  --button-over: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+html[data-design=clean] .btn.dng:not(.ptag):not(.cy),
+html[data-design=clean] .btn[data-variant=danger]:not(.ptag):not(.cy) {
+  --button-bg: var(--action-danger);
+  --button-fg: color-mix(in srgb, var(--danger) 78%, var(--text));
+  --button-over: var(--action-danger-hover);
+}
+html[data-design=clean] .btn[data-variant=quiet]:not(.ptag) {
+  --button-bg: transparent;
+  --button-over: var(--action-surface);
+}
+html[data-design=clean] .btn:not(.ptag):not(.cy):active:not(:disabled) {
+  filter: brightness(.94);
+  transform: none;
+}
+
+/* Chat composer and its actions form one continuous surface. */
+html[data-design=clean] .cbox {
+  background: var(--cbox);
+  border: 1px solid transparent;
+  border-radius: 26px;
+  padding: 4px 6px 4px 10px;
+  gap: 4px;
+  align-items: center;
+}
+html[data-design=clean] .cbox:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+html[data-design=clean] .cbox .ib:not(.send-btn) {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text);
+}
+html[data-design=clean] .cbox .ib:not(.send-btn):hover {
+  background: var(--action-hover);
+}
+html[data-design=clean] .cbox .plus-btn svg { width: 19px; height: 19px; }
+html[data-design=clean] .cbox .send-btn {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-t);
+  box-shadow: none;
+  transform: none;
+}
+html[data-design=clean] .cbox .send-btn:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+  transform: none;
+}
+html[data-design=clean] .cbox .cin-wrap { min-width: 0; }
+
+/* App navigation uses the same quiet selection as settings tabs. */
+html[data-design=clean] .ap-modal .ap-item {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--text);
+  box-shadow: none;
+}
+html[data-design=clean] .ap-modal .ap-item:hover,
+html[data-design=clean] .ap-modal .ap-item.on {
+  background: var(--action-surface);
+  border-color: transparent;
+}
+html[data-design=clean] .ap-modal .ap-item.on { background: var(--action-hover); }
+
+html[data-design=clean] :is(.tabsr button.on, .seg button.on, .dtab.on),
+html[data-design=clean] :is(.tabsr button.on, .seg button.on, .dtab.on):hover {
+  background: var(--action-surface);
+  color: var(--text);
+  border-color: transparent;
+  box-shadow: none;
+}
+html[data-design=clean] .stag {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-t);
+  font-weight: 700;
+}
+html[data-design=clean] .stag svg { color: inherit; }
+
+/* Rail buttons use their fill for separation, with an edge only for keyboard focus. */
+html[data-design=clean] .rail .si {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-design=clean] .rail .si:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  html[data-design=clean] .cbox { gap: 1px; padding-inline: 4px; }
+  html[data-design=clean] .cbox .ib:not(.send-btn) { flex-basis: 28px; width: 28px; }
 }

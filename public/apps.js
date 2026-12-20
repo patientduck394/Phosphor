@@ -263,7 +263,7 @@ html body .ap-ed,html body .ap-ed *,html body .ap-gut,html body .ap-act,html bod
       main.append(lg);
       const det = h('details', { class: 'ap-card' }, h('summary', { text: 'BotScript reference' }), REFERENCE());
       main.append(det);
-      main.append(h('div', { class: 'ap-row' }, h('button', { class: 'btn', type: 'button', style: 'color:#ff6b6b', text: 'Delete this app', onclick: async () => { if (!confirm('Delete ' + b.name + '? It leaves every server.')) return; await api('DELETE', '/api/bots/' + b.id); cur = null; toast('Deleted!'); await load(); } })));
+      main.append(h('div', { class: 'ap-row' }, h('button', { class: 'btn dng', type: 'button', text: 'Delete this app', onclick: async () => { if (!confirm('Delete ' + b.name + '? It leaves every server.')) return; await api('DELETE', '/api/bots/' + b.id); cur = null; toast('Deleted!'); await load(); } })));
     };
     try { await load(); } catch (e) { main.append(h('div', { class: 'ap-empty', text: e.message || 'Apps did not load!' })); }
     return m;
@@ -291,7 +291,7 @@ html body .ap-ed,html body .ap-ed *,html body .ap-gut,html body .ap-act,html bod
           chips.append(c);
         }
         card.append(chips);
-        if (d.can_manage || a.owner === (S.me.display || S.me.username)) card.append(h('div', { class: 'ap-row' }, h('button', { class: 'btn', type: 'button', style: 'color:#ff6b6b', text: 'Remove from server', onclick: async () => { try { await api('DELETE', '/api/bots/' + a.id + '/install/' + s.id); toast('Removed!'); draw(); } catch (e) { toast(e.message || 'That did not work!', true); } } })));
+        if (d.can_manage || a.owner === (S.me.display || S.me.username)) card.append(h('div', { class: 'ap-row' }, h('button', { class: 'btn dng', type: 'button', text: 'Remove from server', onclick: async () => { try { await api('DELETE', '/api/bots/' + a.id + '/install/' + s.id); toast('Removed!'); draw(); } catch (e) { toast(e.message || 'That did not work!', true); } } })));
         body.append(card);
       }
       if (d.can_manage) body.append(h('div', { class: 'ap-row' }, h('button', { class: 'btn pri', type: 'button', text: 'Add an app…', onclick: () => browse(s, draw) }), h('button', { class: 'btn', type: 'button', text: 'My apps (make one)', onclick: () => { m.close && m.close(); manager(); } })));
