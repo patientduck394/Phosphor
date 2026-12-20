@@ -11,9 +11,16 @@
   const clip = (t, n) => { t = String(t || '').replace(/[*_~`|]{1,3}/g, '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
   // ---------- loading and asking ----------
+  const category = (c) => ({ ...c, items: Array.isArray(c.items) ? c.items : [] });
   async function load() {
-    try { const r = await api('GET', '/api/favorites'); F.cats = r.cats || []; F.loaded = true; } catch (e) { F.loaded = true; }
+    try {
+      const r = await api('GET', '/api/favorites');
+      if (!Array.isArray(r.cats)) throw new Error('Favorites could not be loaded.');
+      F.cats = r.cats.map(category);
+    } catch (e) { toast(e.message || 'Favorites could not be loaded.', true); }
+    F.loaded = true;
     if (S.cur.kind === 'favs') { A.renderSide(); A.renderMain(); }
+    return F.cats;
   }
   const kindOfChannel = (id) => { const f = A.chanById(id); return f && f.ch.type === 'thread' ? 'thread' : 'channel'; };
   const find = (kind, id) => { for (const c of F.cats) { const it = c.items.find((i) => i.kind === kind && i.target_id === id); if (it) return { cat: c, it }; } return null; };
@@ -37,10 +44,12 @@
       const name = inp.value.trim();
       if (!name) { inp.focus(); return; }
       const c = await api('POST', '/api/favorites/cats', { name });
-      F.cats.push(c);
+      if (!c || c.id == null) throw new Error('Category could not be confirmed. Refresh Favorites before trying again.');
+      const cat = category(c);
+      F.cats.push(cat);
       d.close();
       if (S.cur.kind === 'favs') { A.renderSide(); A.renderMain(); }
-      if (then) await then(c);
+      if (then) await then(cat);
     });
     const d = dialog('New category', h('div', {}, inp), [h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => d.close() }), h('button', { class: 'btn pri', type: 'button', text: 'Create', onclick: go })]);
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go({ currentTarget: null }); });
@@ -72,9 +81,16 @@
   async function add(cat, kind, id) {
     try {
       const r = await api('POST', '/api/favorites/items', { cat_id: cat.id, kind, target_id: id });
-      if (!r.already) toast('Added to ' + cat.name + '!');
+      if (!r || !r.ok) throw new Error('Could not confirm the favorite was added.');
       await load();
-    } catch (e) { toast(e.message, true); }
+      const current = F.cats.find((c) => c.id === cat.id);
+      if (!current || !current.items.some((i) => i.kind === kind && i.target_id === id)) {
+        toast('Could not confirm the favorite. Reopen Favorites to check.', true);
+        return false;
+      }
+      if (!r.already) toast('Added to ' + cat.name + '!');
+      return true;
+    } catch (e) { toast(e.message, true); return false; }
   }
   async function remove(it) {
     try {
@@ -235,7 +251,8 @@
       const rows = src.filter((r) => !q || r.key.includes(q));
       if (!rows.length) list.append(h('div', { class: 'muted fv-hint', text: tab === 'people' ? 'Nobody matches. Open someone\'s profile and press "Add to Favorites" to add anyone!' : tab === 'threads' ? 'No threads to show.' : 'No channels match.' }));
       for (const r of rows.slice(0, 120)) {
-        const inCat = cat.items.some((i) => i.kind === r.kind && i.target_id === r.id);
+        const current = F.cats.find((c) => c.id === cat.id) || cat;
+        const inCat = current.items.some((i) => i.kind === r.kind && i.target_id === r.id);
         const b = h('button', { class: 'ch fv-row', type: 'button', onclick: async () => { if (inCat) return; await add(cat, r.kind, r.id); paint(); } }, ...r.node(), h('span', { class: 'fv-state', text: inCat ? 'Added ✓' : 'Add' }));
         if (inCat) b.classList.add('on');
         list.append(b);

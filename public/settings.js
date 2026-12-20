@@ -681,29 +681,31 @@
   });
   function tagEditor(s) {
     let icon = s.tag_icon || '', custom = null;
+    const color = h('input', { type: 'color', value: s.tag_color || '#03cfa4', 'aria-label': 'Server tag color', style: 'width:48px;height:32px' });
     const text = h('input', { type: 'text', maxlength: 5, value: s.tag || '', placeholder: 'ABCD', style: 'width:110px;text-transform:uppercase;font-weight:700;letter-spacing:.06em' });
     const prev = h('div', { style: 'margin:6px 0' });
     const grid = h('div', { class: 'tagicons' });
     const draw = () => {
       prev.textContent = '';
       const t = text.value.trim().toUpperCase();
-      prev.append(h('span', { class: 'muted', text: 'Looks like: ' }), t.length >= 3 ? A.tagEl({ t, i: custom ? '' : icon }) || '' : h('span', { class: 'muted', text: 'type 3 to 5 letters or numbers' }));
+      prev.append(h('span', { class: 'muted', text: 'Looks like: ' }), t.length >= 3 ? A.tagEl({ t, i: custom ? '' : icon, c: color.value }) || '' : h('span', { class: 'muted', text: 'type 3 to 5 letters or numbers' }));
       if (custom && t.length >= 3) { const pic = h('img', { src: custom, alt: '', style: 'width:16px;height:16px;border-radius:4px;margin-left:6px;vertical-align:middle' }); prev.append(pic); }
       grid.textContent = '';
       grid.append(h('button', { type: 'button', class: 'tagic' + (!icon && !custom ? ' on' : ''), title: 'No icon', text: 'none', onclick: () => { icon = ''; custom = null; draw(); } }));
       for (const n of TAG_ICONS) grid.append(h('button', { type: 'button', class: 'tagic' + (!custom && icon === 'p:' + n ? ' on' : ''), title: n, onclick: () => { icon = 'p:' + n; custom = null; draw(); } }, A.ico(n)));
     };
     text.addEventListener('input', draw);
+    color.addEventListener('input', draw);
     const up = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp,image/svg+xml', class: 'hide', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { custom = await tagPicture(f); icon = ''; draw(); } catch (x) { toast(x.message, true); } } });
     const save = h('button', { class: 'btn pri sm', type: 'button', text: 'Save tag', onclick: guard(async () => {
       const t = text.value.trim().toUpperCase();
       if (t && !/^[A-Z0-9]{3,5}$/.test(t)) return toast('A tag is 3 to 5 letters or numbers!', true);
-      const body = { tag: t }; if (custom) body.icon = custom; else if (icon !== (s.tag_icon || '')) body.icon = icon;
+      const body = { tag: t, color: color.value }; if (custom) body.icon = custom; else if (icon !== (s.tag_icon || '')) body.icon = icon;
       const r = await api('PUT', '/api/servers/' + s.id + '/tag', body);
       Object.assign(s, r.server); toast(t ? 'Server tag saved!' : 'Server tag removed!');
     }) });
     draw();
-    return h('div', { class: 'tagbox' }, h('label', { class: 'f', text: 'Server tag' }), h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: '3 to 5 letters with an icon. Members can wear it after their name. Leave it empty for no tag!' }), h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, text, h('button', { class: 'btn sm', type: 'button', text: 'Upload an icon', onclick: () => up.click() }), up, save), prev, grid);
+    return h('div', { class: 'tagbox' }, h('label', { class: 'f', text: 'Server tag' }), h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: '3 to 5 letters with an icon. Members can wear it after their name. Leave it empty for no tag!' }), h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, text, color, h('button', { class: 'btn sm', type: 'button', text: 'Upload an icon', onclick: () => up.click() }), up, save), prev, grid);
   }
   function overview(el, s) {
     const name = h('input', { type: 'text', maxlength: 60, value: s.name });
@@ -1110,7 +1112,7 @@
     return u ? { id, username: u.username, display: u.display || u.username, color: u.color, avatar: u.avatar || null, banner: u.banner || null, created: null, bio: u.bio || null, status_text: u.status_text || null, pronouns: u.pronouns || null } : null;
   }
   async function profile(id, anchor, serverId) {
-    const hit = profCache.get(id);
+    const hit = id === S.me.id ? null : profCache.get(id);
     const fresh = !!hit && Date.now() - hit.t < 60000;
     const req = fresh ? Promise.resolve(hit.r) : api('GET', '/api/users/' + id).then((r) => { profCache.set(id, { r, t: Date.now() }); return r; });
     req.catch(() => {});
@@ -1146,8 +1148,16 @@
     const u = r.user;
     const mem = serverId && (S.members[serverId] || []).find((x) => x.id === id);
     const s = serverId && srv(serverId);
-    const card = h('div', { class: 'pop prof' }, h('div', { class: 'ban', style: 'background:' + (u.banner || u.color) }), h('div', { class: 'in' }, avatar(u, '', S.me.id === id ? 'online' : (S.status || {})[id] || (mem && mem.status) || 'offline'), h('h3', { style: 'margin:8px 0 0', text: (mem && mem.nick) || u.display }), h('div', { class: 'muted', text: '@' + u.username + (u.pronouns ? ' · ' + u.pronouns : '') }), u.status_text ? h('div', {}, A.rich(u.status_text)) : null, u.bio ? h('p', { style: 'white-space:pre-wrap;margin:8px 0' }, A.rich(u.bio, true)) : null));
+    const card = h('div', { class: 'pop prof' }, h('div', { class: 'ban', style: 'background:' + (u.banner || '#ffffff') }), h('div', { class: 'in' }, avatar(u, '', S.me.id === id ? 'online' : (S.status || {})[id] || (mem && mem.status) || 'offline'), h('h3', { style: 'margin:8px 0 0', text: (mem && mem.nick) || u.display }), h('div', { class: 'muted', text: '@' + u.username + (u.pronouns ? ' · ' + u.pronouns : '') }), u.status_text ? h('div', {}, A.rich(u.status_text)) : null, u.bio ? h('p', { style: 'white-space:pre-wrap;margin:8px 0' }, A.rich(u.bio, true)) : null));
     const inn = card.querySelector('.in');
+    const heading = card.querySelector('h3');
+    A.styleName(heading, null, u.color);
+    const badge = A.tagEl(u.tag);
+    if (badge) {
+      const nameRow = h('div', { class: 'prof-name' });
+      heading.replaceWith(nameRow);
+      nameRow.append(heading, badge);
+    }
     {
       const bw = window.PHBG && window.PHBG.row(id);
       const hn0 = card.querySelector('h3');
@@ -1166,7 +1176,7 @@
       inn.append(h('div', { class: 'stline', style: '--stc:' + sd.c }, h('i', {}, ico(sd.i)), sd.n));
     }
     if (partial) inn.append(h('div', { class: 'sk-line', style: 'width:70%' }), h('div', { class: 'sk-line', style: 'width:45%' }));
-    else inn.append(h('div', { class: 'muted', style: 'font-size:12px', text: 'Joined Phosphor ' + new Date(u.created).toLocaleDateString() }));
+    else if (u.created) inn.append(h('div', { class: 'muted', style: 'font-size:12px', text: 'Joined Phosphor ' + new Date(u.created).toLocaleDateString() }));
     if (id === S.me.id) inn.append(h('div', { style: 'display:flex;gap:8px;margin-top:12px' }, h('button', { class: 'btn pri sm', type: 'button', text: 'Edit profile', onclick: () => { A.closePop(); userSettings(); } })));
     if (id !== S.me.id && !partial) {
       const note = h('textarea', { rows: 2, maxlength: 300, class: 'pnote', placeholder: 'Click to add a private note (only you see it)' });
@@ -1332,10 +1342,12 @@
     const nav = h('nav');
     const pane = h('div', { class: 'pane' });
     const draw = () => {
+      const scroll = nav.scrollLeft;
       nav.textContent = '';
       for (const [k, l] of tabs) nav.append(h('button', { class: cur === k ? 'on' : '', text: l, onclick: () => { cur = k; draw(); } }));
       nav.append(h('button', { text: 'Switch account', onclick: () => { m.close(); switchAccounts(); } }));
       nav.append(h('button', { style: 'color:var(--danger)', text: 'Sign out', onclick: guard(async () => { await api('POST', '/api/logout'); m.close(); S.me = null; A.closeSocket(); location.href = '/'; }) }));
+      nav.scrollLeft = scroll;
       pane.textContent = '';
       ({ profile: pProfile, look: pLook, notify: pNotify, security: pSecurity, about: pAbout, admin: pAdmin })[cur](pane);
     };
@@ -1386,8 +1398,8 @@
     const pron = h('input', { type: 'text', maxlength: 24, value: u.pronouns || '', placeholder: 'they/them' });
     const bio = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Tell people about you. :emoji: and @name work here!' });
     bio.value = A.tokensToText(u.bio);
-    const color = h('input', { type: 'color', value: u.color, style: 'width:60px;padding:2px;height:36px' });
-    const banner = h('input', { type: 'color', value: u.banner || u.color, style: 'width:60px;padding:2px;height:36px' });
+    const color = h('input', { type: 'color', value: u.color || '#ffffff', style: 'width:60px;padding:2px;height:36px' });
+    const banner = h('input', { type: 'color', value: u.banner || '#ffffff', style: 'width:60px;padding:2px;height:36px' });
     const av = imagePick(u.avatar, 'Change picture', 256 * 1024, true, 'Crop your profile picture');
     el.append(h('h4', { text: 'My profile' }), av.el, picShelf(), ...field('Display name', dn), ...field('Status', st), ...field('Clear my status after', dur), durHint, ...field('Server tag (shown after your name)', tagSel), h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 8px', text: mine.length ? 'Servers you are in can hand out a tag. Pick one to wear!' : 'None of your servers has a tag yet. Server managers can make one in Server settings > Overview!' }), ...field('Pronouns', pron), ...field('About me', bio), ...field('Name color', color), ...field('Profile banner color', banner), h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn pri', text: 'Save', onclick: guard(async () => {
       const body = { display: dn.value, pronouns: pron.value, bio: A.profileToTokens(bio.value), color: color.value, banner: banner.value };
@@ -1395,9 +1407,13 @@
       const newStatus = A.profileToTokens(st.value);
       if (newStatus !== (u.status_text || '') || durTouched) { body.status_text = newStatus; body.status_for = mins(dur.value); }
       if (av.value !== undefined) body.avatar = av.value;
-      if ((tagSel.value || '') !== (u.tag_server ? String(u.tag_server) : '')) { const tr = await api('PUT', '/api/me/tag', { server_id: tagSel.value ? Number(tagSel.value) : null }); u.tag_server = tr.tag_server; }
+      if ((tagSel.value || '') !== (u.tag_server ? String(u.tag_server) : '')) {
+        const tr = await api('PUT', '/api/me/tag', { server_id: tagSel.value ? Number(tagSel.value) : null });
+        A.updateUser({ id: u.id, tag_server: tr.tag_server, tag: tr.tag });
+      }
       const r = await api('PATCH', '/api/me', body);
-      Object.assign(S.me, r.me);
+      A.updateUser(r.me);
+      profCache.delete(u.id);
       A.render();
       toast('Saved!');
     }) })));
@@ -1443,7 +1459,7 @@
       const body = h('div', {}, ...field('Name', name), ...field('Start from', start),
         h('div', { class: 'th-grid' }, ...labels.map((l, i) => h('label', {}, l, inputs[i]))),
         h('div', { class: 'th-grid' }, h('label', {}, 'Animation style (how the app moves)', mo)),
-        h('label', { class: 'perm', style: 'display:flex;gap:10px;align-items:flex-start;margin:10px 0' }, gBox, h('span', {}, h('b', { text: 'Frosted glass' }), h('div', { class: 'muted', style: 'font-size:12px', text: 'Panels get a soft inner glow (no offset) in the color of their outline, and see-through panels blur what is behind them.' }))),
+        h('label', { class: 'perm', style: 'display:flex;gap:10px;align-items:flex-start;margin:10px 0' }, gBox, h('span', {}, h('b', { text: 'Frosted glass' }), h('div', { class: 'muted', style: 'font-size:12px', text: 'Softens the background behind transparent message boxes and popups.' }))),
         h('h4', { text: 'Transparent UI', style: 'margin:12px 0 4px' }),
         h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: '0% is solid. Higher shows more of the background behind that part.' }),
         ...A.THEME_TR.map(([label], i) => h('div', { style: 'display:flex;align-items:center;gap:10px;margin:4px 0' }, h('span', { style: 'flex:0 0 190px;font-size:13px', text: label }), trIn[i], trVals[i])),
@@ -1524,12 +1540,10 @@
     const fsT = h('div', { class: 'fs-tx', style: 'font-size:' + (Number(S.settings.fontsize) || 16) + 'px' }, h('b', { text: 'Ada' }), 'The quick brown fox jumps over the lazy dog!');
     const fsP = h('div', { class: 'fs-prev' }, fsLabel, h('div', { class: 'fs-msg' }, h('span', { class: 'fs-av' }), fsT));
     fs.addEventListener('input', () => { fsT.style.fontSize = fs.value + 'px'; fsLabel.textContent = fs.value + ' px'; });
-    const designBox = h('input', { type: 'checkbox', checked: S.settings.design !== 'classic', style: 'width:auto', onchange: (e) => { save('design', e.target.checked ? 'clean' : 'classic'); A.applyTheme(); } });
     const btnSel = h('select', { onchange: (e) => { save('btnstyle', e.target.value); A.applyTheme(); } }, h('option', { value: 'soft', text: 'Soft (a tinted fill with an outline)' }), h('option', { value: 'solid', text: 'Solid (a bright fill with a white icon)' }));
     btnSel.value = S.settings.btnstyle === 'solid' ? 'solid' : 'soft';
-    const lineBox = h('input', { type: 'checkbox', checked: S.settings.btnline === 'off', style: 'width:auto', onchange: (e) => { save('btnline', e.target.checked ? 'off' : 'on'); A.applyTheme(); } });
     const btnP = h('div', { class: 'bs-prev' }, h('button', { class: 'btn pri', type: 'button', text: 'Primary' }), h('button', { class: 'btn', type: 'button', text: 'Normal' }), h('button', { class: 'bs-round on', type: 'button', title: 'Like', 'aria-label': 'Like' }, ico('star')), h('button', { class: 'bs-round', type: 'button', title: 'Reply', 'aria-label': 'Reply' }, ico('reply')));
-    el.append(h('h4', { text: 'Appearance' }), h('label', { class: 'perm', style: 'display:flex;gap:10px;align-items:flex-start;margin:0 0 12px' }, designBox, h('span', {}, h('b', { text: 'Clean design' }), h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:2px', text: 'The calm, flat Phosphor look: tidy surfaces, a turquoise accent, no glows. Turn it off for the older style with built-in themes. Custom themes always use the clean layout.' }))), ...field('Theme', theme), tools, ...field('Animation style', motion), moP, h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 8px', text: 'A theme can choose its own animation style. It wins over this setting while it is on!' }), ...field('Message display', dens), dnP, ...field('Button style', btnSel), h('label', { class: 'perm', style: 'display:flex;gap:8px;align-items:center;margin:4px 0 8px' }, lineBox, 'Remove button outlines'), btnP, ...field('Chat font size', fs), fsP, ...field('My status', stBox));
+    el.append(h('h4', { text: 'Appearance' }), ...field('Theme', theme), tools, ...field('Animation style', motion), moP, h('div', { class: 'muted', style: 'font-size:12px;margin:-4px 0 8px', text: 'A theme can choose its own animation style. It wins over this setting while it is on!' }), ...field('Message display', dens), dnP, ...field('Button style', btnSel), btnP, ...field('Chat font size', fs), fsP, ...field('My status', stBox));
   }
   function pNotify(el) {
     const save = (k, v) => { S.settings[k] = v; api('PUT', '/api/settings', { [k]: v }).catch(() => {}); };
@@ -1638,4 +1652,5 @@
     const m = modal('Open a Radii file', body, h('button', { class: 'btn', type: 'button', text: 'Cancel', onclick: () => m.close() }));
   }
   window.PHS = { switchAccounts, categoryMenu, markAllRead, railMenu, markServerRead, kdViewer, radiiOpen, cropDialog, eventsDialog, refreshEvents: () => evRedraw && document.querySelector('.evlist') && evRedraw(), pollDialog, threadDialog, quickSwitch, markRead, addServer, serverMenu, channelEditor, channelMenu, serverSettings, profile, addFriend, newDm, userSettings, picker: A.picker, invite, modal, addTheme, memberMenu };
+  window.PHS.invalidateProfile = (id) => profCache.delete(id);
 })();

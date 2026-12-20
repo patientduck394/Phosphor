@@ -133,6 +133,7 @@
         if (S.cur.kind !== 'discover' || S.cur.dtab !== tab) return;
         grid.textContent = '';
         const list = tab === 'servers' ? r.servers : r.items;
+        if (!Array.isArray(list)) throw new Error('Discover could not load this list. Please try again.');
         if (!list.length) grid.append(h('div', { class: 'dempty' }, h('b', { text: ST.q ? 'Nothing matches "' + ST.q + '"' : 'Nothing here yet' }), h('div', { class: 'muted', text: tab === 'servers' ? 'Be the first: list your server!' : 'Be the first to share one!' })));
         for (const it of list) grid.append(tab === 'servers' ? serverCard(it, load) : tab === 'themes' ? themeCard(it, load) : tab === 'emojis' ? emojiCard(it, load) : mediaCard(it, load));
       } catch (e) { grid.textContent = ''; grid.append(h('div', { class: 'muted', style: 'padding:20px', text: e.message })); }

@@ -248,7 +248,12 @@
   const tagEl = (tag) => {
     if (!tag || !tag.t) return null;
     const pic = /^b:(\d+)$/.exec(tag.i || ''), pre = /^p:([a-z0-9-]+)$/.exec(tag.i || '');
-    return h('span', { class: 'stag', title: 'Server tag: ' + tag.t }, pic ? h('img', { src: blobUrl(Number(pic[1])), alt: '', loading: 'lazy' }) : pre ? ico(pre[1]) : null, h('b', { text: tag.t }));
+    const el = h('span', { class: 'stag', title: 'Server tag: ' + tag.t }, pic ? h('img', { src: blobUrl(Number(pic[1])), alt: '', loading: 'lazy' }) : pre ? ico(pre[1]) : null, h('b', { text: tag.t }));
+    if (/^#[0-9a-f]{6}$/i.test(tag.c || '')) {
+      el.style.setProperty('--tag-color', tag.c);
+      el.style.setProperty('--tag-text', lumOf(tag.c) > 0.45 ? '#1a0d00' : '#ffffff');
+    }
+    return el;
   };
   const isMuted = (kind, id) => S.muted.has(kind + ':' + id);
 
@@ -458,6 +463,10 @@
     } else if (t === 'notebook') {
       if (window.PHN) window.PHN.sync(d);
     } else if (t === 'tag_update') {
+      if (S.me && S.me.tag_server === d.server_id) {
+        updateUser({ id: S.me.id, tag: d.tag, ...(d.tag ? {} : { tag_server: null }) });
+        render();
+      }
       if (S.members[d.server_id]) loadMembers(d.server_id).catch(() => { });
     } else if (t === 'server_added') {
       api('GET', '/api/bootstrap').then((b) => { applyBoot(b); renderRail(); toast('You were added to a server!'); }).catch(() => { });
@@ -564,14 +573,18 @@
     } else if (t === 'badges_update') {
       if (window.PHBG) window.PHBG.onEvent(d);
     } else if (t === 'user_update') {
-      const u = d.user;
-      if (u.id === S.me.id) Object.assign(S.me, u);
-      for (const list of Object.values(S.msgs)) for (const m of list) if (m.author.id === u.id) Object.assign(m.author, u);
-      for (const list of Object.values(S.members)) {
-        const m = list.find((x) => x.id === u.id);
-        if (m) Object.assign(m, { display: u.display, color: u.color, avatar: u.avatar, status_text: u.status_text, tag: u.tag });
-      }
+      updateUser(d.user);
       render();
+    }
+  }
+  function updateUser(u) {
+    if (!u || u.id == null) return;
+    if (window.PHS && window.PHS.invalidateProfile) window.PHS.invalidateProfile(u.id);
+    if (S.me && u.id === S.me.id) Object.assign(S.me, u);
+    for (const list of Object.values(S.msgs)) for (const m of list) if (m.author && m.author.id === u.id) Object.assign(m.author, u);
+    for (const list of Object.values(S.members)) {
+      const m = list.find((x) => x.id === u.id);
+      if (m) for (const k of ['display', 'color', 'avatar', 'status_text', 'tag']) if (k in u) m[k] = u[k];
     }
   }
   let dmTimer = 0;
@@ -1057,12 +1070,9 @@
     document.documentElement.dataset.theme = custom ? 'poolside' : t === 'light' || t === 'dark' || t === 'auto' ? (t === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t) : 'poolside';
     document.documentElement.dataset.motion = (custom && custom.m) || S.settings.motion || 'bouncy';
     document.documentElement.dataset.density = S.settings.density === 'compact' ? 'compact' : 'cozy';
-    const design = !custom && S.settings.design === 'classic' ? 'classic' : 'clean';
-    document.documentElement.dataset.design = design;   // the clean design is the default
-    try { localStorage.setItem('ph-design', design); } catch (e) { /* fine */ }
-    // button style (soft or solid), outlines on or off, and a dropdown caret in the text color of the theme
+    document.documentElement.dataset.design = 'clean';
+    // Button style and a dropdown caret in the text color of the theme
     document.documentElement.dataset.btn = S.settings.btnstyle === 'solid' ? 'solid' : 'soft';
-    document.documentElement.dataset.outline = S.settings.btnline === 'off' ? 'none' : 'on';
     try {
       const col = (getComputedStyle(document.documentElement).getPropertyValue('--text') || '#ffffff').trim();
       const hex = /^#[0-9a-f]{6}$/i.test(col) ? col : '#ffffff';
@@ -1395,7 +1405,7 @@
     pic.style.cursor = 'pointer';
     pic.title = 'Change your status';
     pic.addEventListener('click', (e) => { e.stopPropagation(); setStatus.menu(e.currentTarget); });
-    return h('div', { class: 'me' }, pic, h('div', { class: 'who', style: 'cursor:pointer', title: 'Your profile', onclick: (e) => { e.stopPropagation(); window.PHS.profile(S.me.id, e.currentTarget.closest('.me') || e.currentTarget); } }, h('b', { text: S.me.display || S.me.username }), h('small', {}, S.me.status_text ? richText(S.me.status_text) : '@' + S.me.username)), ib('gear', 'Settings', () => window.PHS.userSettings()));
+    return h('div', { class: 'me' }, pic, h('button', { type: 'button', class: 'who', title: 'Your profile', 'aria-label': 'Your profile', onclick: (e) => { e.stopPropagation(); window.PHS.profile(S.me.id, e.currentTarget); } }, styleName(h('b', { text: S.me.display || S.me.username }), null, S.me.color), h('small', {}, S.me.status_text ? richText(S.me.status_text) : '@' + S.me.username)), ib('gear', 'Settings', () => window.PHS.userSettings()));
   }
   function renderMain() {
     const m = $('#main');
@@ -2080,7 +2090,7 @@
       const tempId = 'p' + Date.now() + Math.random().toString(36).slice(2, 6);
       const pending = {
         id: tempId, pending: true, channel_id: ch.id, kind: 'msg', splash: spl, content: text, created: Date.now(), edited: false, pinned: false,
-        author: hasSM(512) && S.sendAs ? { id: 0, username: S.sendAs, display: S.sendAs, color: null, avatar: null, bot: false } : { id: S.me.id, username: S.me.username, display: S.me.display || S.me.username, color: S.me.color, avatar: S.me.avatar || null, bot: false },
+        author: hasSM(512) && S.sendAs ? { id: 0, username: S.sendAs, display: S.sendAs, color: null, avatar: null, bot: false } : { id: S.me.id, username: S.me.username, display: S.me.display || S.me.username, color: S.me.color, avatar: S.me.avatar || null, tag: S.me.tag, bot: false },
         mentions: { users: [], roles: [], everyone: false }, files: S.files.map((f) => ({ id: f.id, name: f.name, mime: f.mime || '', size: f.size || 0 })), reactions: [], poll: null,
         reply: was.reply ? { id: was.reply.id, author: was.reply.author, content: was.reply.content, deleted: false } : null,
       };
@@ -2091,6 +2101,9 @@
       try {
         // 2) the server confirms it: swap the real message in and play the "sent" animation
         const r = await api('POST', '/api/channels/' + ch.id + '/messages', body);
+        if (!r || !r.message || r.message.id == null) {
+          throw new Error('Message could not be confirmed. Check the chat before sending again.');
+        }
         const list = S.msgs[ch.id];
         if (list) {
           const at = list.findIndex((m) => m.id === tempId);
@@ -2506,4 +2519,5 @@
       showAuth();
     }
   })();
+  window.PHA.updateUser = updateUser;
 })();

@@ -1,5 +1,5 @@
 // The database tables. They are made by the Worker itself the first time it runs after a deploy (ensureSchema in worker.js).
-export const SCHEMA_VERSION = 34;
+export const SCHEMA_VERSION = 35;
 export const DDL = [
   // version 34: Apps (bots written in BotScript): the app, where it is installed, what it remembers, its private copies of Pally designs and its log
   "CREATE TABLE IF NOT EXISTS bots (id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, user_id INTEGER NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, public INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL)",
@@ -25,7 +25,7 @@ export const DDL = [
   'CREATE TABLE IF NOT EXISTS site_ban_marks (kind TEXT NOT NULL, value TEXT NOT NULL, ban_id INTEGER NOT NULL, expires INTEGER, PRIMARY KEY (kind, value, ban_id))',
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)',
   'CREATE TABLE IF NOT EXISTS hits (key TEXT NOT NULL, window INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (key, window))',
-  "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE, display TEXT NOT NULL DEFAULT '', pw TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#ff9b3d', bio TEXT NOT NULL DEFAULT '', status_text TEXT NOT NULL DEFAULT '', avatar INTEGER, banner TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, suspended INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE, display TEXT NOT NULL DEFAULT '', pw TEXT NOT NULL, color TEXT NOT NULL DEFAULT '#ffffff', bio TEXT NOT NULL DEFAULT '', status_text TEXT NOT NULL DEFAULT '', avatar INTEGER, banner TEXT NOT NULL DEFAULT '#ffffff', created INTEGER NOT NULL, suspended INTEGER NOT NULL DEFAULT 0)",
   'CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created INTEGER NOT NULL, expires INTEGER, ua TEXT)',
   'CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)',
   // pictures and files, cut into pieces (base64 text) so every row stays small
@@ -245,4 +245,9 @@ export const MIGRATE_31 = [
 export const MIGRATE_32 = [
   "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''",
   "CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(lower(email)) WHERE email != ''",
+];
+
+// Optional color for a server's wearable tag. Empty keeps the theme default.
+export const MIGRATE_35 = [
+  "ALTER TABLE servers ADD COLUMN tag_color TEXT NOT NULL DEFAULT ''",
 ];

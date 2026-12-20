@@ -1269,15 +1269,13 @@ select:not([multiple]):focus { outline: 0 !important; border-color: var(--cy) !i
 select option { font-weight: 600; }
 
 /* ================= button style: Soft (the default) or Solid (a bright fill with a white icon), and an option to drop the outlines ================= */
-html[data-btn=solid] .btn.pri, html[data-btn=solid] .cbox .send-btn, html[data-btn=solid] .cbox .plus-btn, html[data-btn=solid] .dtab.on, html[data-btn=solid] .bs-round.on {
+html[data-btn=solid] .btn.pri, html[data-btn=solid] .cbox .send-btn, html[data-btn=solid] .dtab.on, html[data-btn=solid] .bs-round.on {
   background: var(--accent) !important; color: #fff !important; border-color: transparent !important; box-shadow: none !important; text-shadow: none !important; filter: none !important;
 }
-html[data-btn=solid] .cbox .send-btn svg, html[data-btn=solid] .cbox .plus-btn svg { color: #fff; }
+html[data-btn=solid] .cbox .send-btn svg { color: #fff; }
 html[data-btn=solid] .btn.pri:hover, html[data-btn=solid] .cbox .send-btn:hover, html[data-btn=solid] .dtab.on:hover { background: color-mix(in srgb, var(--accent) 86%, #fff) !important; color: #fff !important; }
 html[data-btn=solid] .rp-opt.on, html[data-btn=solid] .seg button.on { background: var(--accent) !important; color: #fff !important; box-shadow: none !important; }
 html[data-btn=solid] .rp-opt.on span { color: #fff; }
-html[data-outline=none] :is(.btn, .ib, .dtab, .vc-btn, .rp-opt, .spk-tile, .send-btn, .plus-btn, .seg button, .rs-chip, .rs-eye, .bs-round, .rf-open, .si) { border-color: transparent !important; box-shadow: none !important; }
-html[data-outline=none] .btn:not(.pri):not(.dng) { background: color-mix(in srgb, var(--panel) 80%, var(--text) 12%); }
 .bs-prev { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; padding: 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); }
 .bs-round { width: 46px; height: 46px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: var(--accent2); background: rgba(var(--accent-rgb), .18); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .45); transition: transform calc(.18s * var(--dm, 1)) var(--spring, ease); }
 .bs-round svg { width: 22px; height: 22px; } .bs-round:hover { transform: scale(1.08); }

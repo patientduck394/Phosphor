@@ -8,9 +8,7 @@
     else if (s === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   } catch (e) { /* no storage: the default look */ }
   document.documentElement.setAttribute('data-theme', t);
-  var d = 'clean';
-  try { if (localStorage.getItem('ph-design') === 'classic') d = 'classic'; } catch (e) { /* the clean design */ }
-  document.documentElement.setAttribute('data-design', d);
+  document.documentElement.setAttribute('data-design', 'clean');
 })();
 
 // invite links and the admin page are not for search engines

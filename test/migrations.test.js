@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { migrate } from '../src/migrations.js';
-import { DDL } from '../src/schema.js';
+import { DDL, SCHEMA_VERSION } from '../src/schema.js';
 
 function fixture() {
   const sqlite = new DatabaseSync(':memory:');
@@ -39,9 +39,24 @@ test('fresh database upgrades and repeated startup is harmless', async () => {
   const f = fixture();
   try {
     await migrate(f.env);
-    assert.equal(f.sqlite.prepare("SELECT v FROM meta WHERE k='schema'").get().v, '34');
+    assert.equal(f.sqlite.prepare("SELECT v FROM meta WHERE k='schema'").get().v, String(SCHEMA_VERSION));
     await migrate(f.env);
     assert.ok(f.sqlite.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'email'));
+  } finally { f.sqlite.close(); }
+});
+
+test('tag colors upgrade safely and preserve existing server tags', async () => {
+  const f = fixture();
+  try {
+    await migrate(f.env);
+    f.sqlite.exec("ALTER TABLE servers DROP COLUMN tag_color; UPDATE meta SET v='34' WHERE k='schema'; INSERT INTO servers(name,owner_id,created,tag,tag_icon) VALUES('Studio',1,1,'STUD','p:star')");
+    f.fail(sql => sql.includes('ADD COLUMN tag_color'));
+    await assert.rejects(migrate(f.env), /injected failure/);
+    assert.equal(f.sqlite.prepare("SELECT v FROM meta WHERE k='schema'").get().v, '34');
+    f.fail(null);
+    await migrate(f.env);
+    await migrate(f.env);
+    assert.deepEqual({ ...f.sqlite.prepare('SELECT tag,tag_icon,tag_color FROM servers').get() }, { tag: 'STUD', tag_icon: 'p:star', tag_color: '' });
   } finally { f.sqlite.close(); }
 });
 
@@ -58,7 +73,7 @@ test('failed upgrade rolls back changes and version; retry preserves data', asyn
     f.fail(null);
     await migrate(f.env);
     assert.equal(f.sqlite.prepare("SELECT username FROM users").get().username, 'sample');
-    assert.equal(f.sqlite.prepare("SELECT v FROM meta WHERE k='schema'").get().v, '34');
+    assert.equal(f.sqlite.prepare("SELECT v FROM meta WHERE k='schema'").get().v, String(SCHEMA_VERSION));
   } finally { f.sqlite.close(); }
 });
 
