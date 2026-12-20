@@ -1057,8 +1057,9 @@
     document.documentElement.dataset.theme = custom ? 'poolside' : t === 'light' || t === 'dark' || t === 'auto' ? (t === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t) : 'poolside';
     document.documentElement.dataset.motion = (custom && custom.m) || S.settings.motion || 'bouncy';
     document.documentElement.dataset.density = S.settings.density === 'compact' ? 'compact' : 'cozy';
-    document.documentElement.dataset.design = S.settings.design === 'classic' ? 'classic' : 'clean';   // the clean design is the default
-    try { localStorage.setItem('ph-design', S.settings.design === 'classic' ? 'classic' : 'clean'); } catch (e) { /* fine */ }
+    const design = !custom && S.settings.design === 'classic' ? 'classic' : 'clean';
+    document.documentElement.dataset.design = design;   // the clean design is the default
+    try { localStorage.setItem('ph-design', design); } catch (e) { /* fine */ }
     // button style (soft or solid), outlines on or off, and a dropdown caret in the text color of the theme
     document.documentElement.dataset.btn = S.settings.btnstyle === 'solid' ? 'solid' : 'soft';
     document.documentElement.dataset.outline = S.settings.btnline === 'off' ? 'none' : 'on';
@@ -2008,8 +2009,6 @@
       { icon: 'list', label: 'Create a poll', run: () => window.PHS.pollDialog(ch) },
       !server || myPerm(server, P.SPLASH) ? { icon: 'r_splash', label: 'Splash effects', run: () => splashPicker(plusBtn) } : null,
       hasSM(512) ? { icon: 'user', label: S.sendAs ? 'Sending as @' + S.sendAs + ' (change)' : 'Send as someone else (site power)', run: () => sendAsDialog(ch) } : null,
-      { icon: 'r_sticker', label: 'Stickers', run: () => window.PHD && window.PHD.picker(plusBtn, ch, 'sticker') },
-      { icon: 'r_gif', label: 'GIFs', run: () => window.PHD && window.PHD.picker(plusBtn, ch, 'gif') },
     ], e.currentTarget, (() => { const r = e.currentTarget.getBoundingClientRect(); return { x: r.left, y: r.top }; })()));
     plusBtn.classList.add('plus-btn');
     const ta = h('textarea', { id: 'cin', rows: 1, maxlength: 20000, placeholder: (server ? 'Message #' + ch.name : 'Message @' + dmTitle) + (hasSM(512) && S.sendAs ? ' (as @' + S.sendAs + ')' : ''), 'aria-label': 'Message' });
@@ -2272,7 +2271,10 @@
     }
     wrap.addEventListener('dragover', (e) => e.preventDefault());
     wrap.addEventListener('drop', (e) => { e.preventDefault(); [...e.dataTransfer.files].forEach(uploadFile); });
-    wrap.append(ac, pv, pend, h('div', { class: 'cbox' }, plusBtn, up, cinWrap, ib('smile', 'Emoji', (e) => window.PHS.picker(e.currentTarget, (em) => { const isC = /^c:(\d+)$/.test(em); const cname = isC ? (emojiById(Number(em.slice(2))) || {}).name : ''; const ins = isC ? puChar(emojiById(Number(em.slice(2)))) : em; if (isC) (ta._emojiIds ||= {})[cname.toLowerCase()] = Number(em.slice(2)); ta.setRangeText(ins, ta.selectionStart, ta.selectionEnd, 'end'); ta.focus(); (S.drafts ||= {})[ch.id] = realText(); showEmojiPreview(); }, true)), sendBtn));
+    wrap.append(ac, pv, pend, h('div', { class: 'cbox' }, plusBtn, up, cinWrap,
+      ib('r_gif', 'GIFs', (e) => window.PHD && window.PHD.picker(e.currentTarget, ch, 'gif')),
+      ib('r_sticker', 'Stickers', (e) => window.PHD && window.PHD.picker(e.currentTarget, ch, 'sticker')),
+      ib('smile', 'Emoji', (e) => window.PHS.picker(e.currentTarget, (em) => { const isC = /^c:(\d+)$/.test(em); const cname = isC ? (emojiById(Number(em.slice(2))) || {}).name : ''; const ins = isC ? puChar(emojiById(Number(em.slice(2)))) : em; if (isC) (ta._emojiIds ||= {})[cname.toLowerCase()] = Number(em.slice(2)); ta.setRangeText(ins, ta.selectionStart, ta.selectionEnd, 'end'); ta.focus(); (S.drafts ||= {})[ch.id] = realText(); showEmojiPreview(); }, true)), sendBtn));
     setTimeout(() => { if (matchMedia('(pointer:fine)').matches) ta.focus(); grow(); }, 0);
     return wrap;
   }

@@ -457,3 +457,64 @@ html body .wbi-emoji .wbi-tools .wbi-b { width: 34px; height: 34px; }
 .ptag.btn:hover { background: color-mix(in srgb, var(--tc, #22c55e) 32%, transparent) !important; }
 .ptag.btn.on { background: color-mix(in srgb, var(--tc, #22c55e) 42%, transparent) !important; }
 .ptag.all.btn, .ptag.all { border-color: rgba(148, 163, 184, .45) !important; background: rgba(148, 163, 184, .16) !important; } .ptag.all.on { background: rgba(148, 163, 184, .4) !important; }
+
+
+/* Chat controls and neutral surfaces follow the active theme. */
+html[data-design=clean] {
+  --control-edge: color-mix(in srgb, var(--text) 18%, transparent);
+  --surface-edge: color-mix(in srgb, var(--text) 11%, transparent);
+}
+html[data-design=clean] .cbox {
+  border: 1px solid var(--control-edge);
+  border-radius: 12px;
+  padding: 4px 8px;
+  gap: 4px;
+  background: var(--cbox);
+}
+html[data-design=clean] .cbox:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--control-edge));
+  box-shadow: none;
+}
+html[data-design=clean] .cbox .ib:not(.send-btn) {
+  flex: 0 0 32px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  transform: none;
+}
+html[data-design=clean] .cbox .ib:not(.send-btn):hover { background: var(--hover); }
+html[data-design=clean] .cbox .send-btn { flex: none; border-radius: 8px; }
+html[data-design=clean] .cbox .ib:focus-visible,
+html[data-design=clean] .btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+html[data-design=clean] .rail .si:not(.on):not(.home):not(:has(> img)) {
+  box-shadow: inset 0 0 0 1px var(--surface-edge);
+  color: var(--text) !important;
+}
+/* Keep ordinary chat surfaces flat; message styling stays intact. */
+html[data-design=clean] .dock { background: var(--panel) !important; }
+html[data-design=clean] .gp-wave { background: var(--bg3); }
+@media (max-width: 480px) {
+  html[data-design=clean] .cbox { gap: 1px; padding-inline: 4px; }
+  html[data-design=clean] .cbox .ib:not(.send-btn) { flex-basis: 28px; width: 28px; }
+}
+
+/* Separate the conversation and people panels with a quiet edge. */
+html[data-design=clean] .main {
+  margin: 8px 8px 8px 0;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--surface-edge);
+}
+html[data-design=clean] .members {
+  margin: 8px 8px 8px 0;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--surface-edge);
+}
+html[data-design=clean] .main .top { border-bottom: 0; box-shadow: none; }
+html[data-design=clean] .top .topic { border-left: 0; }
+@media (max-width: 700px) {
+  html[data-design=clean] .main { margin: 0; border-radius: 0; box-shadow: none; }
+}
