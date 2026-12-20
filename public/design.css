@@ -811,3 +811,66 @@ html[data-design=clean] .btn {
   white-space: nowrap;
 }
 html[data-design=clean] .modal textarea { resize: vertical; }
+
+/* Settings navigation reserves red for text until an action is confirmed. */
+html[data-design=clean] .sgrid nav button[style*="danger"],
+html[data-design=clean] .sgrid nav button[style*="danger"]:hover {
+  background: transparent;
+  color: var(--danger) !important;
+  box-shadow: none;
+}
+html[data-design=clean] .sgrid nav button[style*="danger"]:hover {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+html[data-design=clean] .vc-btn.leave {
+  background: transparent;
+  color: var(--danger);
+}
+html[data-design=clean] .vc-btn.leave:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+html[data-design=clean] .pic-x {
+  background: var(--raise);
+  color: var(--text);
+}
+html[data-design=clean] .pic-x:hover { color: var(--danger); }
+
+/* Only an unconfigured role picker needs the setup treatment. */
+html[data-design=clean] .rp-btn:not(.rp-setup) {
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dim);
+  font-weight: 500;
+  opacity: 1;
+}
+html[data-design=clean] .rp-btn:not(.rp-setup):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+html[data-design=clean] .rp-setup:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* The conversation fills its available panel. */
+html[data-design=clean] .main,
+html[data-design=clean] .members {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Selected tabs use a quiet, neutral surface. */
+html[data-design=clean] .ptab.on,
+html[data-design=clean] .ptab.on:hover {
+  background: color-mix(in srgb, var(--text) 9%, var(--panel));
+  border-color: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+html[data-design=clean] .ptab.tpop { animation: none; }
+html[data-design=clean] .sgrid nav button.on {
+  box-shadow: none;
+  background: var(--button-surface);
+}

@@ -20,7 +20,7 @@
     if (d.enabled && d.questions.length) {
       list.append(h('button', { class: 'ch rp-btn', title: 'Answer a few questions to pick your roles', onclick: () => R.open(s) }, h('span', { class: 'rp-ico' }, ico('users')), h('span', { class: 'nm', text: d.title || 'Pick your roles' })));
     } else if (d.can_edit) {
-      list.append(h('button', { class: 'ch rp-btn rp-setup', title: d.questions.length ? 'The role picker is turned off. Open the setup to turn it on.' : 'Let people pick their own roles', onclick: () => R.edit(s) }, h('span', { class: 'rp-ico' }, ico('plus')), h('span', { class: 'nm', text: d.questions.length ? 'Role picker (off)' : 'Set up a role picker' })));
+      list.append(h('button', { class: 'ch rp-btn' + (d.questions.length ? '' : ' rp-setup'), title: d.questions.length ? 'The role picker is turned off. Open the setup to turn it on.' : 'Let people pick their own roles', onclick: () => R.edit(s) }, h('span', { class: 'rp-ico' }, ico('plus')), h('span', { class: 'nm', text: d.questions.length ? 'Role picker (off)' : 'Set up a role picker' })));
     }
   };
   // the member's view
