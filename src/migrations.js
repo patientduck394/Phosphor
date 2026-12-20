@@ -3,7 +3,7 @@ import * as schema from './schema.js';
 
 // Preserve the original upgrade order. Each upgrade and the version marker
 // are submitted in one D1 batch, which rolls back if any statement fails.
-const versions = [2, 32, 31, 30, 28, 25, 23, 19, 18, 17, 16, 15, 14, 13, 11, 10, 9, 8, 6, 5, 4, 3];
+const versions = [2, 32, 31, 30, 28, 25, 24, 19, 18, 17, 16, 15, 14, 13, 11, 10, 9, 8, 6, 5, 4, 3];
 
 export async function migrate(env) {
   const D = db(env);
@@ -35,7 +35,7 @@ export async function migrate(env) {
   }
   for (const version of versions) {
     if (have >= version) continue;
-    const queries = schema['MIGRATE_' + version];
+    const queries = schema['MIGRATE_' + (version === 24 ? 23 : version)];
     if (!queries) throw new Error('Missing migration ' + version);
     for (const sql of queries) {
       const alter = /^ALTER TABLE (\w+) ADD COLUMN (\w+)\b/i.exec(sql);
