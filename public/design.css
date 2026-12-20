@@ -699,3 +699,115 @@ html[data-design=clean] .vc-btn.leave {
   color: var(--button-danger-text);
 }
 html[data-design=clean] .vc-btn.leave:hover { background: var(--button-danger-hover); }
+/* Settings and dialogs share spacing and selection styles. */
+html[data-design=clean] .sgrid nav { padding: 12px 8px; }
+html[data-design=clean] .sgrid nav button {
+  border: 0;
+  border-radius: 8px;
+  color: var(--text) !important;
+  transform: none;
+}
+html[data-design=clean] .sgrid nav button:hover { background: var(--button-hover); }
+html[data-design=clean] .sgrid nav button.on {
+  background: var(--button-surface);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+html[data-design=clean] .sgrid .pane { padding: 20px 22px; }
+html[data-design=clean] .sgrid .pane h4 { margin-bottom: 14px; }
+html[data-design=clean] .modal .mh,
+html[data-design=clean] .modal .mf { border-color: var(--button-edge); }
+html[data-design=clean] label.f,
+html[data-design=clean] .f {
+  color: var(--dim);
+  letter-spacing: .035em;
+}
+html[data-design=clean] .seg button.on,
+html[data-design=clean] .dtab.on {
+  color: var(--text);
+  background: var(--button-surface);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+html[data-design=clean] .seg button:hover,
+html[data-design=clean] .dtab:hover { color: var(--text); background: var(--button-hover); }
+
+/* Discovery cards and the forum, gallery and favorites lists. */
+html[data-design=clean] .dcard,
+html[data-design=clean] .fv-card,
+html[data-design=clean] .fp,
+html[data-design=clean] .gp {
+  background-color: var(--panel);
+  border: 1px solid var(--button-edge);
+  border-radius: 12px;
+  box-shadow: none;
+}
+html[data-design=clean] :is(.dcard, .fv-card, .fp, .gp):hover {
+  border-color: color-mix(in srgb, var(--text) 25%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+html[data-design=clean] .dbody { gap: 6px; }
+html[data-design=clean] .dfoot { padding-top: 6px; }
+html[data-design=clean] .fg-empty,
+html[data-design=clean] .dempty { color: var(--dim); }
+html[data-design=clean] .fg-big,
+html[data-design=clean] .fv-bigstar {
+  background: var(--button-surface);
+  color: var(--text);
+  border: 1px solid var(--button-edge);
+  box-shadow: none;
+}
+html[data-design=clean] .fg-tagbar { gap: 6px; }
+html[data-design=clean] .ptag.btn.on,
+html[data-design=clean] .ptag.all.on { box-shadow: none; }
+
+/* Media pickers, notebook and board tools stay compact and readable. */
+html[data-design=clean] .picker {
+  background: var(--popbg);
+  border: 1px solid var(--button-edge);
+  border-radius: 12px;
+}
+html[data-design=clean] .picker .pk-g:hover,
+html[data-design=clean] .picker .row button:hover {
+  background: var(--button-hover);
+  border-radius: 7px;
+}
+html[data-design=clean] .nbk-head,
+html[data-design=clean] .nbk-add {
+  border-color: var(--button-edge);
+}
+html[data-design=clean] .wb-tools {
+  gap: 8px;
+  border-bottom: 1px solid var(--button-edge);
+}
+html[data-design=clean] .wb-tools .btn,
+html[data-design=clean] .wb-tools .ib { border-radius: 8px; }
+
+@media (max-width: 700px) {
+  html[data-design=clean] .sgrid .pane { padding: 14px 12px; }
+}
+html[data-design=clean] .fg-big {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+html[data-design=clean] .fg-big svg { width: 30px; height: 30px; opacity: .8; }
+html[data-design=clean] .sgrid nav button[style*="danger"] {
+  background: var(--button-danger);
+  color: var(--button-danger-text) !important;
+  margin-top: 12px;
+}
+html[data-design=clean] .sgrid nav button[style*="danger"]:hover {
+  background: var(--button-danger-hover);
+}
+html[data-design=clean] .btn > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+html[data-design=clean] .btn {
+  max-width: 100%;
+  white-space: nowrap;
+}
+html[data-design=clean] .modal textarea { resize: vertical; }
