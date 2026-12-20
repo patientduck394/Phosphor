@@ -103,3 +103,76 @@ test('ambiguous old favorites conversion stops without duplicating categories', 
     assert.equal(f.sqlite.prepare("SELECT count(*) AS n FROM fav_cats").get().n, 1);
   } finally { f.sqlite.close(); }
 });
+
+import * as schema from '../src/schema.js';
+
+// Build an older schema with the original migrations, before adding user data.
+function oldDatabase(f, version) {
+  for (const sql of schema.DDL) f.sqlite.exec(sql);
+  for (const v of [2,3,4,5,6,8,9,10,11,13,14,15,16,17,18]) {
+    if (v > version) break;
+    for (const sql of schema['MIGRATE_' + v]) {
+      const match = /^ALTER TABLE (\w+) ADD COLUMN (\w+)\b/i.exec(sql);
+      if (match && f.sqlite.prepare('PRAGMA table_info("' + match[1] + '")').all().some(c => c.name === match[2])) continue;
+      f.sqlite.exec(sql);
+    }
+  }
+  f.sqlite.prepare("INSERT INTO meta(k,v) VALUES('schema',?)").run(String(version));
+}
+
+test('old whiteboard coordinates survive a failed upgrade and scale once on retry', async () => {
+  const f = fixture();
+  try {
+    oldDatabase(f, 14);
+    f.sqlite.exec("INSERT INTO stickies(channel_id,author_id,created,updated,x,y) VALUES(1,1,1,1,120,-80)");
+    f.fail(sql => sql.startsWith('UPDATE stickies SET x'));
+    await assert.rejects(migrate(f.env), /injected failure/);
+    assert.equal(f.sqlite.prepare("SELECT v FROM meta WHERE k='schema'").get().v, '14');
+    assert.deepEqual({...f.sqlite.prepare('SELECT x,y FROM stickies').get()}, {x:120,y:-80});
+    assert.ok(!f.sqlite.prepare('PRAGMA table_info(stickies)').all().some(c => c.name === 'pinned'));
+    f.fail(null);
+    await migrate(f.env);
+    await migrate(f.env);
+    assert.deepEqual({...f.sqlite.prepare('SELECT x,y FROM stickies').get()}, {x:480,y:-200});
+  } finally { f.sqlite.close(); }
+});
+
+test('saved messages migrate once and survive a failed copy', async () => {
+  const f = fixture();
+  try {
+    oldDatabase(f, 18);
+    f.sqlite.exec('INSERT INTO saved(user_id,message_id,created) VALUES(1,10,100),(1,11,110),(2,10,120)');
+    f.fail(sql => sql.startsWith('INSERT INTO favs('));
+    await assert.rejects(migrate(f.env), /injected failure/);
+    assert.equal(f.sqlite.prepare("SELECT v FROM meta WHERE k='schema'").get().v, '18');
+    assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM fav_cats').get().n, 0);
+    assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM saved').get().n, 3);
+    f.fail(null);
+    await migrate(f.env);
+    await migrate(f.env);
+    const rows = f.sqlite.prepare("SELECT user_id,target_id,created FROM favs WHERE kind='message' ORDER BY user_id,target_id").all().map(r => ({...r}));
+    assert.deepEqual(rows, [{user_id:1,target_id:10,created:100},{user_id:1,target_id:11,created:110},{user_id:2,target_id:10,created:120}]);
+    assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM fav_cats').get().n, 2);
+  } finally { f.sqlite.close(); }
+});
+
+test('legacy interrupted coordinate conversion is not repeated', async () => {
+  const f = fixture();
+  try {
+    oldDatabase(f, 14);
+    f.sqlite.exec("ALTER TABLE stickies ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0; INSERT INTO stickies(channel_id,author_id,created,updated,x,y) VALUES(1,1,1,1,480,-200)");
+    await assert.rejects(migrate(f.env), /Ambiguous prior version 15/);
+    assert.deepEqual({...f.sqlite.prepare('SELECT x,y FROM stickies').get()}, {x:480,y:-200});
+  } finally { f.sqlite.close(); }
+});
+
+test('legacy interrupted favorites copy is not repeated', async () => {
+  const f = fixture();
+  try {
+    oldDatabase(f, 18);
+    f.sqlite.exec("INSERT INTO saved VALUES(1,10,100); INSERT INTO fav_cats(user_id,name,created) VALUES(1,'Messages',100)");
+    await assert.rejects(migrate(f.env), /Ambiguous prior version 19/);
+    assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM fav_cats').get().n, 1);
+    assert.equal(f.sqlite.prepare('SELECT count(*) AS n FROM saved').get().n, 1);
+  } finally { f.sqlite.close(); }
+});
