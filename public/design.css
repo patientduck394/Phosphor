@@ -688,9 +688,23 @@ html[data-design=clean] .tagic.on {
   color: var(--text);
 }
 html[data-design=clean] .pic-shelf {
-  background: var(--button-surface);
-  border: 1px solid var(--button-edge);
-  border-radius: 12px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--button-edge);
+  border-radius: 0;
+  padding: 10px 0 14px;
+}
+html[data-design=clean] .pic-shelf .pic-row > .m {
+  color: var(--dim);
+  font-size: 13px;
+  text-align: left;
+}
+html[data-design=clean] .pic-shelf .btn:not(.pri):not(.dng) {
+  background: transparent !important;
+  border-color: var(--button-edge) !important;
+}
+html[data-design=clean] .pic-shelf .btn:not(.pri):not(.dng):hover {
+  background: var(--button-hover) !important;
 }
 html[data-design=clean] .pic.on .pic-b { box-shadow: none; border-color: var(--accent); }
 html[data-design=clean] .pic-x { background: var(--button-danger); color: var(--button-danger-text); }
