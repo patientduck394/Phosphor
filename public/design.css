@@ -631,3 +631,71 @@ html[data-design=clean] .body a:not(.btn) {
   text-decoration-color: currentColor;
   text-underline-offset: .15em;
 }
+/* Tabs are loaded after this sheet, so keep these rules scoped to clean design. */
+html[data-design=clean] .ptab {
+  background: transparent;
+  border-color: transparent;
+  color: var(--dim);
+  box-shadow: none;
+}
+html[data-design=clean] .ptab:hover {
+  background: var(--button-hover);
+  color: var(--text);
+}
+html[data-design=clean] .ptab.on {
+  background: var(--button-surface);
+  color: var(--text);
+  border-color: var(--button-edge);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+html[data-design=clean] .ptab.tpop { animation: none; }
+html[data-design=clean] .pt-dot { box-shadow: none; }
+html[data-design=clean] .pt-x:hover {
+  background: var(--button-danger);
+  color: var(--button-danger-text);
+  transform: none;
+}
+html[data-design=clean] .tb-add,
+html[data-design=clean] .tb-btn {
+  background: transparent;
+  border: 1px solid var(--button-edge);
+  color: var(--text);
+}
+html[data-design=clean] .tb-add:hover,
+html[data-design=clean] .tb-btn:hover {
+  background: var(--button-hover);
+  transform: none;
+}
+
+/* Tag editing and profile pictures use the same surfaces as the tag preview. */
+html[data-design=clean] .tagbox {
+  background: var(--panel);
+  border: 1px solid var(--button-edge);
+  border-radius: 12px;
+  padding: 12px;
+}
+html[data-design=clean] .tagicons { gap: 6px; padding: 4px; }
+html[data-design=clean] .tagic {
+  background: var(--button-surface);
+  border: 1px solid var(--button-edge);
+  color: var(--text);
+  border-radius: 8px;
+}
+html[data-design=clean] .tagic:hover { background: var(--button-hover); }
+html[data-design=clean] .tagic.on {
+  background: color-mix(in srgb, var(--accent) 15%, var(--panel));
+  border-color: var(--accent);
+  color: var(--text);
+}
+html[data-design=clean] .pic-shelf {
+  background: var(--button-surface);
+  border: 1px solid var(--button-edge);
+  border-radius: 12px;
+}
+html[data-design=clean] .pic.on .pic-b { box-shadow: none; border-color: var(--accent); }
+html[data-design=clean] .pic-x { background: var(--button-danger); color: var(--button-danger-text); }
+html[data-design=clean] .vc-btn.leave {
+  background: var(--button-danger);
+  color: var(--button-danger-text);
+}
+html[data-design=clean] .vc-btn.leave:hover { background: var(--button-danger-hover); }
