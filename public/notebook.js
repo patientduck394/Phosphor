@@ -93,7 +93,7 @@
       h('div', { class: 'nbk-head' }, ico('notebook'), h('h3', { text: 'Notebook' }), N.count, h('span', { class: 'sp' }),
         h('button', { class: 'btn sm', title: 'A new empty note', onclick: async () => { const n = await add(''); if (n) { N.editing = n.id; draw(); } } }, ico('plus'), 'New'),
         ib('x', 'Close', () => toggle(false))),
-      h('div', { class: 'nbk-add' }, quick, h('button', { class: 'btn sm cy', onclick: addQuick, text: 'Add' })), N.list);
+      h('div', { class: 'nbk-add' }, quick, h('button', { class: 'btn sm pri', onclick: addQuick, text: 'Add' })), N.list);
     document.body.append(N.panel);
   }
   function toggle(on) {

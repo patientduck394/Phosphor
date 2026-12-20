@@ -2003,8 +2003,8 @@
     };
     S.drawPend = drawPend;
     drawPend();
-    // the + menu: share a file, make a poll, add a splash effect
-    const plusBtn = ib('plus', 'More: share a file, poll, splash effect', (e) => menu([
+    // More actions: share a file, make a poll, add a splash effect
+    const plusBtn = ib('more', 'More: share a file, poll, splash effect', (e) => menu([
       { icon: 'clip', label: 'Share a file', run: () => up.click() },
       { icon: 'list', label: 'Create a poll', run: () => window.PHS.pollDialog(ch) },
       !server || myPerm(server, P.SPLASH) ? { icon: 'r_splash', label: 'Splash effects', run: () => splashPicker(plusBtn) } : null,

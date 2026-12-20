@@ -43,7 +43,7 @@
       h('div', { class: 'dbody' }, h('b', { text: s.name }), h('div', { class: 'muted dclamp', text: s.description || 'No description yet.' }),
         tags.length ? h('div', { class: 'dtags' }, ...tags.slice(0, 4).map((t) => h('span', { text: '#' + t }))) : null,
         h('div', { class: 'dfoot' }, h('span', { class: 'muted', text: s.members + ' member' + (s.members === 1 ? '' : 's') }),
-          mine ? h('button', { class: 'btn sm', text: 'Open', onclick: () => A.openServer(s.id) })
+          mine ? h('button', { class: 'btn pri sm', text: 'Open', onclick: () => A.openServer(s.id) })
             : h('button', { class: 'btn pri sm', text: 'Join', onclick: A.guard(async () => { await api('POST', '/api/discover/servers/' + s.id + '/join'); A.applyBoot(await api('GET', '/api/bootstrap')); A.renderRail(); toast('Joined ' + s.name + '!'); refresh(); }) }))));
   }
   function themeCard(it, refresh) {
@@ -77,10 +77,12 @@
   function mediaCard(it, refresh) {
     const kind = it.kind;
     const saved = { v: it.saved || it.mine };
-    const save = h('button', { class: 'btn sm', text: saved.v ? 'Saved ✓' : 'Save' });
+    const save = h('button', { class: 'btn sm' + (saved.v ? '' : ' pri'), 'aria-pressed': String(!!saved.v), text: saved.v ? 'Saved ✓' : 'Save' });
     save.onclick = A.guard(async () => {
       if (saved.v && !it.mine) { await api('DELETE', '/api/library/' + it.id); saved.v = false; } else if (!saved.v) { await api('PUT', '/api/library/' + it.id); saved.v = true; }
       save.textContent = saved.v ? 'Saved ✓' : 'Save';
+      save.classList.toggle('pri', !saved.v);
+      save.setAttribute('aria-pressed', String(!!saved.v));
     });
     return h('div', { class: 'dcard dmedia dm-' + kind },
       h('div', { class: 'dm-img' }, h('img', { src: blobUrl(it.blob_id), alt: it.name, loading: 'lazy' })),

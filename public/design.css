@@ -518,3 +518,116 @@ html[data-design=clean] .top .topic { border-left: 0; }
 @media (max-width: 700px) {
   html[data-design=clean] .main { margin: 0; border-radius: 0; box-shadow: none; }
 }
+/* Shared control styles. Variants inherit the active theme's surface and text colors. */
+html[data-design=clean] {
+  --button-surface: color-mix(in srgb, var(--text) 7%, var(--panel));
+  --button-hover: color-mix(in srgb, var(--text) 13%, var(--panel));
+  --button-edge: color-mix(in srgb, var(--text) 13%, transparent);
+  --button-danger: #b52e38;
+  --button-danger-hover: #c43943;
+  --button-danger-text: #fff;
+}
+html[data-design=clean] .btn:not(.ptag):not(.cy) {
+  --button-bg: var(--button-surface);
+  --button-fg: var(--text);
+  --button-over: var(--button-hover);
+  --button-border: var(--button-edge);
+  background: var(--button-bg) !important;
+  color: var(--button-fg) !important;
+  border: 1px solid var(--button-border) !important;
+  border-radius: 9px;
+  box-shadow: none;
+  font-weight: 600;
+}
+html[data-design=clean] .btn.pri:not(.ptag),
+html[data-design=clean] .btn[data-variant=primary]:not(.ptag) {
+  --button-bg: var(--accent);
+  --button-fg: var(--accent-t);
+  --button-over: color-mix(in srgb, var(--accent) 88%, #fff);
+  --button-border: transparent;
+}
+html[data-design=clean] .btn.dng:not(.ptag):not(.cy),
+html[data-design=clean] .btn[data-variant=danger]:not(.ptag):not(.cy) {
+  --button-bg: var(--button-danger);
+  --button-fg: var(--button-danger-text);
+  --button-over: var(--button-danger-hover);
+  --button-border: transparent;
+}
+html[data-design=clean] .btn[data-variant=quiet]:not(.ptag) {
+  --button-bg: transparent;
+  --button-over: var(--button-hover);
+  --button-border: transparent;
+}
+html[data-design=clean] .btn:not(.ptag):not(.cy):hover:not(:disabled) {
+  background: var(--button-over) !important;
+  color: var(--button-fg) !important;
+  border-color: var(--button-border) !important;
+}
+html[data-design=clean] .btn:disabled { opacity: .55; }
+html[data-design=clean] .btn::before, html[data-design=clean] .btn::after { display: none; }
+
+/* Server badges and searchable tags retain a readable edge on dark themes. */
+html[data-design=clean] .stag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--text);
+  line-height: 1.2;
+  vertical-align: middle;
+}
+html[data-design=clean] .stag svg { color: var(--accent2); }
+html[data-design=clean] .dtags span {
+  color: var(--text);
+  background: var(--button-surface);
+  border: 1px solid var(--button-edge);
+  font-weight: 600;
+}
+html[data-design=clean] .ptag.btn {
+  color: var(--text) !important;
+}
+html[data-design=clean] .ptag.btn.on {
+  border-color: var(--tc, var(--accent)) !important;
+}
+
+/* Profile fields and picture controls share the same neutral surfaces. */
+html[data-design=clean] .pop.prof .in { color: var(--text); }
+html[data-design=clean] .dcard:hover {
+  transform: none;
+  box-shadow: inset 0 0 0 1px var(--button-edge);
+}
+html[data-design=clean] .menu button:not(.red):hover,
+html[data-design=clean] .menu .men:hover {
+  background: var(--button-hover);
+  color: var(--text) !important;
+}
+html[data-design=clean] :is(input[type=text], input[type=password], input[type=number], input[type=email], input[type=url], input[type=search], input:not([type]):not(#cin), textarea:not(#cin):not(.nbk-ta)) {
+  background: var(--input) !important;
+  border: 1px solid var(--button-edge) !important;
+  color: var(--text) !important;
+}
+html[data-design=clean] :is(input[type=text], input[type=password], input[type=number], input[type=email], input[type=url], input[type=search], input:not([type]):not(#cin), textarea:not(#cin)):focus {
+  border-color: var(--accent) !important;
+  box-shadow: none !important;
+}
+html[data-design=clean] input::placeholder,
+html[data-design=clean] textarea::placeholder {
+  color: var(--dim) !important;
+  opacity: 1 !important;
+}
+html[data-design=clean] .nbk-quick {
+  border: 1px solid var(--button-edge);
+  background: var(--input);
+}
+html[data-design=clean] .nbk-note { border-radius: 10px; }
+html[data-design=clean] .nbk-tools .ib:hover { background: var(--button-hover); color: var(--text); }
+html[data-design=clean] .m a:not(.btn),
+html[data-design=clean] .nbk-view a,
+html[data-design=clean] .body a:not(.btn) {
+  color: var(--accent2, var(--accent));
+  text-decoration-color: currentColor;
+  text-underline-offset: .15em;
+}
