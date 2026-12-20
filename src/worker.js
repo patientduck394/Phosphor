@@ -3,7 +3,7 @@
 // Everything under /api is handled here, /ws opens the live connection, and the pages come from /public.
 
 import { HttpError, json, db, bad, authUser, readJson, SM_DEFAULT, SM_ALL } from './lib.js';
-import { DDL, SCHEMA_VERSION, MIGRATE_32, MIGRATE_31, MIGRATE_30, MIGRATE_2, MIGRATE_3, MIGRATE_4, MIGRATE_5, MIGRATE_6, MIGRATE_8, MIGRATE_9, MIGRATE_10, MIGRATE_11, MIGRATE_13, MIGRATE_14, MIGRATE_15, MIGRATE_16, MIGRATE_17, MIGRATE_18, MIGRATE_19, MIGRATE_23, MIGRATE_25, MIGRATE_28 } from './schema.js';
+import { migrate } from './migrations.js';
 import { routes } from './api.js';
 import { routes2 } from './api2.js';
 import { routes3 } from './api3.js';
@@ -30,44 +30,13 @@ export { Hub } from './hub.js';
 
 const ALL = [...routes, ...routes2, ...routes3, ...routes4, ...routes5, ...routes6, ...routes7, ...routes8, ...routes9, ...routes10, ...routes11, ...routes12, ...routes13, ...routes14, ...routes15, ...routes16, ...routes17, ...routes18, ...routes19, ...routes20];
 let ready = false;
-
+let upgrading;
 async function ensureSchema(env) {
   if (ready) return;
-  const D = db(env);
-  let have = 0;
-  try {
-    const r = await D.first("SELECT v FROM meta WHERE k='schema'");
-    have = r ? Number(r.v) : 0;
-  } catch (e) {
-    have = 0;
+  if (!upgrading) {
+    upgrading = migrate(env).then(() => { ready = true; }).finally(() => { upgrading = undefined; });
   }
-  if (have < SCHEMA_VERSION) {
-    await D.batch(DDL.map((s) => D.stmt(s)));
-    if (have < 2) for (const q of MIGRATE_2) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 32) for (const q of MIGRATE_32) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 31) for (const q of MIGRATE_31) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 30) for (const q of MIGRATE_30) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 28) for (const q of MIGRATE_28) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 25) for (const q of MIGRATE_25) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 24) for (const q of MIGRATE_23) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 19) for (const q of MIGRATE_19) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 18) for (const q of MIGRATE_18) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 17) for (const q of MIGRATE_17) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 16) for (const q of MIGRATE_16) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 15) for (const q of MIGRATE_15) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 14) for (const q of MIGRATE_14) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 13) for (const q of MIGRATE_13) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 11) for (const q of MIGRATE_11) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 10) for (const q of MIGRATE_10) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 9) for (const q of MIGRATE_9) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 8) for (const q of MIGRATE_8) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 6) for (const q of MIGRATE_6) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 5) for (const q of MIGRATE_5) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 4) for (const q of MIGRATE_4) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    if (have < 3) for (const q of MIGRATE_3) await D.run(q).catch((e) => console.log('migrate note', String(e.message).slice(0, 80)));
-    await D.run("INSERT INTO meta(k,v) VALUES('schema',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", String(SCHEMA_VERSION));
-  }
-  ready = true;
+  await upgrading;
 }
 
 // Onehub (the Radii tablet site) and the main Radii Office site may call this API from their own pages, with the visitor's sign-in cookie (they share the radii-office.com site)

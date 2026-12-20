@@ -6,6 +6,7 @@
   "license": "Unlicense",
   "scripts": {
     "dev": "../beta/node_modules/.bin/wrangler dev",
-    "deploy": "../beta/node_modules/.bin/wrangler deploy"
+    "deploy": "../beta/node_modules/.bin/wrangler deploy",
+    "test": "node --test test/*.test.js"
   }
 }
