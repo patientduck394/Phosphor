@@ -18,7 +18,12 @@ export async function migrate(env) {
 
   // CREATE IF NOT EXISTS statements are safe to repeat. Do not advance the
   // version if any of them fails.
-  await D.batch(schema.DDL.map(s => D.stmt(s)));
+  // D1 may prepare a batch before its new tables exist. Create tables
+  // before preparing indexes that depend on them.
+  const tables = schema.DDL.filter(s => /^CREATE TABLE/i.test(s));
+  const other = schema.DDL.filter(s => !/^CREATE TABLE/i.test(s));
+  await D.batch(tables.map(s => D.stmt(s)));
+  await D.batch(other.map(s => D.stmt(s)));
   // Reject a stale plan if another Worker upgraded the database meanwhile.
   await D.run('CREATE TABLE IF NOT EXISTS migration_guard (ok INTEGER NOT NULL CHECK(ok = 1))');
   const statements = [D.stmt(
