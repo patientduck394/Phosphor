@@ -1269,10 +1269,10 @@ select:not([multiple]):focus { outline: 0 !important; border-color: var(--cy) !i
 select option { font-weight: 600; }
 
 /* ================= button style: Soft (the default) or Solid (a bright fill with a white icon), and an option to drop the outlines ================= */
-html[data-btn=solid] .btn.pri, html[data-btn=solid] .cbox .send-btn, html[data-btn=solid] .cbox .plus-btn, html[data-btn=solid] .dtab.on, html[data-btn=solid] .bs-round.on {
+html[data-btn=solid] .btn.pri, html[data-btn=solid] .cbox .send-btn, html[data-btn=solid] .dtab.on, html[data-btn=solid] .bs-round.on {
   background: var(--accent) !important; color: #fff !important; border-color: transparent !important; box-shadow: none !important; text-shadow: none !important; filter: none !important;
 }
-html[data-btn=solid] .cbox .send-btn svg, html[data-btn=solid] .cbox .plus-btn svg { color: #fff; }
+html[data-btn=solid] .cbox .send-btn svg { color: #fff; }
 html[data-btn=solid] .btn.pri:hover, html[data-btn=solid] .cbox .send-btn:hover, html[data-btn=solid] .dtab.on:hover { background: color-mix(in srgb, var(--accent) 86%, #fff) !important; color: #fff !important; }
 html[data-btn=solid] .rp-opt.on, html[data-btn=solid] .seg button.on { background: var(--accent) !important; color: #fff !important; box-shadow: none !important; }
 html[data-btn=solid] .rp-opt.on span { color: #fff; }
