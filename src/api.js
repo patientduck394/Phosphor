@@ -86,7 +86,7 @@ async function register(x) {
   if (!email && !founder) bad('Type an email address to sign up!');
   if (b.email && String(b.email).trim() && !email) bad('That email address does not look right!');
   if (email && (await D.first('SELECT 1 AS x FROM users WHERE lower(email)=?', email))) bad('That email address already has an account!', 409);
-  const row = await D.first('INSERT INTO users(username, display, pw, created, email) VALUES(?,?,?,?,?) RETURNING id', username, display, await hashPw(pw), Date.now(), email);
+  const row = await D.first('INSERT INTO users(username, display, pw, created, email, color, banner) VALUES(?,?,?,?,?,?,?) RETURNING id', username, display, await hashPw(pw), Date.now(), email, '#ffffff', '#ffffff');
   await recordMarks(x, row.id);
   const token = await newSession(D, row.id, req.headers.get('user-agent'));
   return await rememberOthers(x, json({ ok: true, id: row.id }, 200, { 'set-cookie': cookie(req, token, 30 * 86400) }), row.id);

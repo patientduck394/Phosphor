@@ -1148,7 +1148,7 @@
     const u = r.user;
     const mem = serverId && (S.members[serverId] || []).find((x) => x.id === id);
     const s = serverId && srv(serverId);
-    const card = h('div', { class: 'pop prof' }, h('div', { class: 'ban', style: 'background:' + (u.banner || u.color) }), h('div', { class: 'in' }, avatar(u, '', S.me.id === id ? 'online' : (S.status || {})[id] || (mem && mem.status) || 'offline'), h('h3', { style: 'margin:8px 0 0', text: (mem && mem.nick) || u.display }), h('div', { class: 'muted', text: '@' + u.username + (u.pronouns ? ' · ' + u.pronouns : '') }), u.status_text ? h('div', {}, A.rich(u.status_text)) : null, u.bio ? h('p', { style: 'white-space:pre-wrap;margin:8px 0' }, A.rich(u.bio, true)) : null));
+    const card = h('div', { class: 'pop prof' }, h('div', { class: 'ban', style: 'background:' + (u.banner || '#ffffff') }), h('div', { class: 'in' }, avatar(u, '', S.me.id === id ? 'online' : (S.status || {})[id] || (mem && mem.status) || 'offline'), h('h3', { style: 'margin:8px 0 0', text: (mem && mem.nick) || u.display }), h('div', { class: 'muted', text: '@' + u.username + (u.pronouns ? ' · ' + u.pronouns : '') }), u.status_text ? h('div', {}, A.rich(u.status_text)) : null, u.bio ? h('p', { style: 'white-space:pre-wrap;margin:8px 0' }, A.rich(u.bio, true)) : null));
     const inn = card.querySelector('.in');
     const heading = card.querySelector('h3');
     A.styleName(heading, null, u.color);
@@ -1398,8 +1398,8 @@
     const pron = h('input', { type: 'text', maxlength: 24, value: u.pronouns || '', placeholder: 'they/them' });
     const bio = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Tell people about you. :emoji: and @name work here!' });
     bio.value = A.tokensToText(u.bio);
-    const color = h('input', { type: 'color', value: u.color, style: 'width:60px;padding:2px;height:36px' });
-    const banner = h('input', { type: 'color', value: u.banner || u.color, style: 'width:60px;padding:2px;height:36px' });
+    const color = h('input', { type: 'color', value: u.color || '#ffffff', style: 'width:60px;padding:2px;height:36px' });
+    const banner = h('input', { type: 'color', value: u.banner || '#ffffff', style: 'width:60px;padding:2px;height:36px' });
     const av = imagePick(u.avatar, 'Change picture', 256 * 1024, true, 'Crop your profile picture');
     el.append(h('h4', { text: 'My profile' }), av.el, picShelf(), ...field('Display name', dn), ...field('Status', st), ...field('Clear my status after', dur), durHint, ...field('Server tag (shown after your name)', tagSel), h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0 8px', text: mine.length ? 'Servers you are in can hand out a tag. Pick one to wear!' : 'None of your servers has a tag yet. Server managers can make one in Server settings > Overview!' }), ...field('Pronouns', pron), ...field('About me', bio), ...field('Name color', color), ...field('Profile banner color', banner), h('div', { style: 'margin-top:14px' }, h('button', { class: 'btn pri', text: 'Save', onclick: guard(async () => {
       const body = { display: dn.value, pronouns: pron.value, bio: A.profileToTokens(bio.value), color: color.value, banner: banner.value };
