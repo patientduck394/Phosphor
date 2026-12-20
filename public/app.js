@@ -1057,12 +1057,9 @@
     document.documentElement.dataset.theme = custom ? 'poolside' : t === 'light' || t === 'dark' || t === 'auto' ? (t === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t) : 'poolside';
     document.documentElement.dataset.motion = (custom && custom.m) || S.settings.motion || 'bouncy';
     document.documentElement.dataset.density = S.settings.density === 'compact' ? 'compact' : 'cozy';
-    const design = !custom && S.settings.design === 'classic' ? 'classic' : 'clean';
-    document.documentElement.dataset.design = design;   // the clean design is the default
-    try { localStorage.setItem('ph-design', design); } catch (e) { /* fine */ }
-    // button style (soft or solid), outlines on or off, and a dropdown caret in the text color of the theme
+    document.documentElement.dataset.design = 'clean';
+    // Button style and a dropdown caret in the text color of the theme
     document.documentElement.dataset.btn = S.settings.btnstyle === 'solid' ? 'solid' : 'soft';
-    document.documentElement.dataset.outline = S.settings.btnline === 'off' ? 'none' : 'on';
     try {
       const col = (getComputedStyle(document.documentElement).getPropertyValue('--text') || '#ffffff').trim();
       const hex = /^#[0-9a-f]{6}$/i.test(col) ? col : '#ffffff';
@@ -2091,6 +2088,9 @@
       try {
         // 2) the server confirms it: swap the real message in and play the "sent" animation
         const r = await api('POST', '/api/channels/' + ch.id + '/messages', body);
+        if (!r || !r.message || r.message.id == null) {
+          throw new Error('Message could not be confirmed. Check the chat before sending again.');
+        }
         const list = S.msgs[ch.id];
         if (list) {
           const at = list.findIndex((m) => m.id === tempId);
